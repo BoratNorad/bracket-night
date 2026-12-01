@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free # free sleeps after ~15 min idle; open the site a few minutes before bracket
     region: virginia
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
