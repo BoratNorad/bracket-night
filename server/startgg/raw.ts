@@ -166,7 +166,22 @@ export const RawSets = z.object({
 });
 export type RawSets = z.infer<typeof RawSets>;
 
-export const RawStreamQueue = z.object({
+export const RawSetPrereqs = z.object({
+  event: z
+    .object({
+      id,
+      sets: z.object({
+        pageInfo,
+        nodes: z
+          .array(z.object({ id, slots: z.array(z.object({ slotIndex: n, prereqId: nid, prereqType: s, prereqPlacement: n })).nullable().optional() }))
+          .nullable(),
+      }),
+    })
+    .nullable(),
+});
+export type RawSetPrereqs = z.infer<typeof RawSetPrereqs>;
+
+export const RawStreamQueue =z.object({
   tournament: z
     .object({
       id,

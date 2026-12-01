@@ -309,7 +309,7 @@ function placeholder(sl: SetView['slots'][number], sets: Record<string, SetView>
   if (sl.prereqType === 'set') {
     const from = sl.prereqId ? sets[sl.prereqId]?.identifier : null;
     const kind = sl.prereqPlacement === 2 ? 'Loser' : 'Winner';
-    return from ? `${kind} of ${from}` : `${kind} of prior set`;
+    return from ? `${kind} of ${from}` : 'TBD';
   }
   if (sl.prereqType === 'bye') return 'Bye';
   return 'TBD';

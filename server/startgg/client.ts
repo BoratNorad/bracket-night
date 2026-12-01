@@ -90,6 +90,18 @@ export class StartggClient {
             this.fail('bad json');
             throw new RetryableError('start.gg returned non-JSON');
           }
+          // start.gg answers bad tokens with HTTP 200 and { success: false, message }.
+          const top = json as { success?: boolean; message?: string };
+          if (top.success === false) {
+            const msg = top.message ?? 'start.gg request failed';
+            this.fail(msg);
+            if (/rate limit/i.test(msg)) {
+              this.stats.rateLimited++;
+              this.bucket.drain();
+              throw new RetryableError(msg);
+            }
+            throw new StartggError(`start.gg: ${msg}`, /auth|token/i.test(msg) ? 'auth' : 'graphql');
+          }
           if (json.errors?.length) {
             const msg = json.errors.map((e) => e.message).join('; ');
             if (/complexity/i.test(msg)) {

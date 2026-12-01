@@ -143,6 +143,44 @@ export function normalizeSet(r: RawSet, entrants: Record<string, EntrantView>): 
   return set;
 }
 
+export interface PrereqRef {
+  prereqType: string | null;
+  prereqId: string | null;
+  prereqPlacement: number | null;
+}
+
+/**
+ * For sets that start.gg hides by default (byes), record the one real feeder slot behind each.
+ * `all` comes from the showByes:true query; `visibleIds` are the sets we actually display.
+ */
+export function buildByePassThrough(
+  all: { id: string; slots?: { prereqId?: string | null; prereqType?: string | null; prereqPlacement?: number | null }[] | null }[],
+  visibleIds: Set<string>,
+): Map<string, PrereqRef> {
+  const map = new Map<string, PrereqRef>();
+  for (const s of all) {
+    if (visibleIds.has(s.id)) continue;
+    const feeders = (s.slots ?? []).filter((x) => x.prereqId && x.prereqType && x.prereqType !== 'bye');
+    if (feeders.length === 1) {
+      const f = feeders[0];
+      map.set(s.id, { prereqType: f.prereqType ?? null, prereqId: f.prereqId ?? null, prereqPlacement: f.prereqPlacement ?? null });
+    }
+  }
+  return map;
+}
+
+/** Rewrite slots that point at hidden bye sets so they point at the real feeder (in place). */
+export function applyByePassThrough(sets: Iterable<SetView>, map: Map<string, PrereqRef>): void {
+  if (map.size === 0) return;
+  for (const s of sets) {
+    s.slots = s.slots.map((sl) => {
+      let cur: PrereqRef = { prereqType: sl.prereqType, prereqId: sl.prereqId, prereqPlacement: sl.prereqPlacement };
+      for (let hop = 0; hop < 4 && cur.prereqType === 'set' && cur.prereqId && map.has(cur.prereqId); hop++) cur = map.get(cur.prereqId)!;
+      return { ...sl, ...cur };
+    });
+  }
+}
+
 export function computeUpset(set: SetView, entrants: Record<string, EntrantView>): SetView['upset'] {
   if (set.state !== 'COMPLETED' || !set.winnerId || set.isDQ) return null;
   const loserId = set.slots.map((s) => s.entrantId).find((id) => id && id !== set.winnerId);

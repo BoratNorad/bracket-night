@@ -6,11 +6,14 @@ import {
   ENTRANTS_QUERY,
   SETS_PER_PAGE,
   SETS_QUERY,
+  SET_PREREQS_PER_PAGE,
+  SET_PREREQS_WITH_BYES_QUERY,
   STREAM_QUEUE_QUERY,
   TOURNAMENT_QUERY,
 } from '../startgg/queries.js';
-import { RawEntrants, RawSets, RawStreamQueue, RawTournament, type RawSet } from '../startgg/raw.js';
-import { computeMains, normalizeEntrant, normalizeSet, normalizeTournament, pickMainEvent } from '../startgg/normalize.js';
+import { RawEntrants, RawSetPrereqs, RawSets, RawStreamQueue, RawTournament, type RawSet } from '../startgg/raw.js';
+import { log } from '../lib/log.js';
+import { applyByePassThrough, buildByePassThrough, computeMains, normalizeEntrant, normalizeSet, normalizeTournament, pickMainEvent, type PrereqRef } from '../startgg/normalize.js';
 
 export interface LoadResult {
   tournament: TournamentMeta;
@@ -128,7 +131,28 @@ export class LiveSource implements BracketSource {
       out[r.id] = normalizeSet(r, entrants);
       if (r.updatedAt && r.updatedAt > this.maxUpdatedSec) this.maxUpdatedSec = r.updatedAt;
     }
+    // On full fetches, (re)learn which hidden bye sets sit between visible sets.
+    if (updatedAfterSec == null) await this.refreshByes(new Set(Object.keys(out)));
+    applyByePassThrough(Object.values(out), this.byes);
     return out;
+  }
+
+  private byes = new Map<string, PrereqRef>();
+
+  /** Non-fatal: if this fails, slots just keep pointing at the hidden set ("TBD"). */
+  private async refreshByes(visibleIds: Set<string>): Promise<void> {
+    try {
+      const all: { id: string; slots?: { prereqId?: string | null; prereqType?: string | null; prereqPlacement?: number | null }[] | null }[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const r = await this.client.query(SET_PREREQS_WITH_BYES_QUERY, { eventId: this.eventId, page, perPage: SET_PREREQS_PER_PAGE }, RawSetPrereqs, Priority.LIVE);
+        const nodes = r.event?.sets.nodes ?? [];
+        all.push(...nodes);
+        if (page >= (r.event?.sets.pageInfo?.totalPages ?? 1) || nodes.length === 0) break;
+      }
+      this.byes = buildByePassThrough(all, visibleIds);
+    } catch (e) {
+      log.warn('bye prereq lookup failed', { msg: (e as Error).message });
+    }
   }
 
   private async fetchStreamQueue(): Promise<StreamQueueEntry[]> {

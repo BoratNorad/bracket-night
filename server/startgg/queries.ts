@@ -128,7 +128,27 @@ export const SETS_QUERY = /* GraphQL */ `
 // 15 per page ≈ 825 objects, under the 1000-object cap.
 export const SETS_PER_PAGE = 15;
 
-export const STREAM_QUEUE_QUERY = /* GraphQL */ `
+// start.gg hides "bye" sets by default, but visible sets can still list them as prereqs
+// (e.g. Losers Round 1 in small brackets is fed through hidden bye sets). This lightweight
+// query includes byes so we can see through them to the real feeder set.
+export const SET_PREREQS_WITH_BYES_QUERY = /* GraphQL */ `
+  query SetPrereqsWithByes($eventId: ID!, $page: Int!, $perPage: Int!) {
+    event(id: $eventId) {
+      id
+      sets(page: $page, perPage: $perPage, sortType: STANDARD, filters: { showByes: true }) {
+        pageInfo { total totalPages }
+        nodes {
+          id
+          slots { slotIndex prereqId prereqType prereqPlacement }
+        }
+      }
+    }
+  }
+`;
+// set 1 + slots 2 = 3 objects per set
+export const SET_PREREQS_PER_PAGE = 100;
+
+export const STREAM_QUEUE_QUERY =/* GraphQL */ `
   query StreamQueue($slug: String!) {
     tournament(slug: $slug) {
       id
@@ -204,6 +224,7 @@ export const ALL_QUERIES: Record<string, string> = {
   TOURNAMENT_QUERY,
   ENTRANTS_QUERY,
   SETS_QUERY,
+  SET_PREREQS_WITH_BYES_QUERY,
   STREAM_QUEUE_QUERY,
   CHARACTERS_QUERY,
   H2H_QUERY,
