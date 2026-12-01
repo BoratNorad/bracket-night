@@ -1,0 +1,1475 @@
+{
+ "recordedAt": 1796095802826,
+ "data": {
+  "tournament": {
+   "id": "975687",
+   "slug": "tournament/sconefest-fall-2026-10-im-thankful-for-sconefest",
+   "name": "SCONEFEST FALL 2026 #10: IM THANKFUL FOR SCONEFEST",
+   "startAt": 1795132800000,
+   "location": "Boston, MA",
+   "image": "https://images.start.gg/images/tournament/975687/image-e8e63e5477a9af798b4a90012c75d902.png",
+   "streams": [
+    {
+     "name": "hexjo2",
+     "source": "TWITCH"
+    },
+    {
+     "name": "skcmcream",
+     "source": "TWITCH"
+    },
+    {
+     "name": "meleeboston",
+     "source": "TWITCH"
+    },
+    {
+     "name": "renwitdashifts",
+     "source": "TWITCH"
+    },
+    {
+     "name": "Petotae",
+     "source": "TWITCH"
+    }
+   ],
+   "events": [
+    {
+     "id": "1757433",
+     "name": "Melee Singles",
+     "numEntrants": 8
+    }
+   ]
+  },
+  "event": {
+   "id": "1757433",
+   "name": "Melee Singles",
+   "slug": "tournament/sconefest-fall-2026-10-im-thankful-for-sconefest/event/melee-singles",
+   "state": "COMPLETED",
+   "numEntrants": 8,
+   "groups": [
+    {
+     "id": "3534609",
+     "ident": "1",
+     "bracketType": "DOUBLE_ELIMINATION",
+     "phaseId": "2459049",
+     "phaseName": "Bracket"
+    }
+   ]
+  },
+  "entrants": {
+   "25317045": {
+    "id": "25317045",
+    "name": "BoratNorad",
+    "seed": 6,
+    "placement": 3,
+    "dq": false,
+    "player": {
+     "playerId": "4293140",
+     "userId": "2767955",
+     "userSlug": "user/29fa119a",
+     "gamerTag": "BoratNorad",
+     "prefix": null,
+     "location": "Boston, MA, United States",
+     "image": "https://images.start.gg/images/user/2767955/image-4541afa4e00af2781adc37ab1143981c.jpg",
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     14,
+     7
+    ]
+   },
+   "25321953": {
+    "id": "25321953",
+    "name": "Jimmy",
+    "seed": 4,
+    "placement": 5,
+    "dq": false,
+    "player": {
+     "playerId": "1950685",
+     "userId": "1234779",
+     "userSlug": "user/58a2fb2c",
+     "gamerTag": "Jimmy",
+     "prefix": null,
+     "location": "Boston, MA, United States",
+     "image": "https://images.start.gg/images/user/1234779/image-e2d603ccfa6e6e459076faac69ca504e.jpg",
+     "twitch": "JimmyDKsb",
+     "twitter": "DonkeyKongJimmy"
+    },
+    "mains": [
+     3
+    ]
+   },
+   "25334765": {
+    "id": "25334765",
+    "name": "Tastyburger | Dunnzy!",
+    "seed": 8,
+    "placement": 7,
+    "dq": false,
+    "player": {
+     "playerId": "4760933",
+     "userId": "3040523",
+     "userSlug": "user/0a52ec23",
+     "gamerTag": "Dunnzy!",
+     "prefix": "Tastyburger",
+     "location": "Boston, MA, United States",
+     "image": "https://images.start.gg/images/user/3040523/image-cd724e7fa7495826e6f8a8f89848ca98.png",
+     "twitch": "Dunnzy04",
+     "twitter": "TheTrashFields"
+    },
+    "mains": [
+     12
+    ]
+   },
+   "25343720": {
+    "id": "25343720",
+    "name": "RoccoChief",
+    "seed": 5,
+    "placement": 4,
+    "dq": false,
+    "player": {
+     "playerId": "3776156",
+     "userId": "2426665",
+     "userSlug": "user/b6e80781",
+     "gamerTag": "RoccoChief",
+     "prefix": null,
+     "location": "Boston, MA, United States",
+     "image": "https://images.start.gg/images/user/2426665/image-f2887254a865f5dcd23806bff68c1c26.jpg",
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     2
+    ]
+   },
+   "25344329": {
+    "id": "25344329",
+    "name": "' | Petotae",
+    "seed": 3,
+    "placement": 5,
+    "dq": false,
+    "player": {
+     "playerId": "1606581",
+     "userId": "985473",
+     "userSlug": "user/171c00e8",
+     "gamerTag": "Petotae",
+     "prefix": "'",
+     "location": "Boston, CT, United States",
+     "image": "https://images.start.gg/images/user/985473/image-fb237ce7807958731ab2973baf611c47.PNG?ehk=rDF%2Bc5zDhvLc%2BpEC0gnz9sop0cka0TWjtUaYDDC8Tp0%3D&ehkOptimized=mVIvcrhsOKxZ2OcszG09HWVZXJTX%2Fz1p%2FnWY6BfUXYA%3D",
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     18
+    ]
+   },
+   "25344826": {
+    "id": "25344826",
+    "name": "CrucialCrazy",
+    "seed": 7,
+    "placement": 7,
+    "dq": false,
+    "player": {
+     "playerId": "5032653",
+     "userId": "3181335",
+     "userSlug": "user/fb184c22",
+     "gamerTag": "CrucialCrazy",
+     "prefix": null,
+     "location": "United States",
+     "image": "https://images.start.gg/images/user/3181335/image-02452442e1379d6ccbb7d90dd570de3d.jpg",
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     12
+    ]
+   },
+   "25346135": {
+    "id": "25346135",
+    "name": "hotdaniel",
+    "seed": 1,
+    "placement": 1,
+    "dq": false,
+    "player": {
+     "playerId": "2925427",
+     "userId": "1906561",
+     "userSlug": "user/e89a402b",
+     "gamerTag": "hotdaniel",
+     "prefix": null,
+     "location": "Boston, MA, United States",
+     "image": "https://images.start.gg/images/user/1906561/image-4f7649618ec40a451a11c5ff196097f2.png?ehk=etU2jNneCJlDI0x1jpWgasMshKM3XT4yzSQNTNKjLnk%3D&ehkOptimized=xCKngYxvXf%2BCDtDJLOoM1Z%2B8QkJJ65bKrP0qXf%2FMb4g%3D",
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     9
+    ]
+   },
+   "25347037": {
+    "id": "25347037",
+    "name": "jpopmonster",
+    "seed": 2,
+    "placement": 2,
+    "dq": false,
+    "player": {
+     "playerId": "5687769",
+     "userId": null,
+     "userSlug": null,
+     "gamerTag": "jpopmonster",
+     "prefix": null,
+     "location": null,
+     "image": null,
+     "twitch": null,
+     "twitter": null
+    },
+    "mains": [
+     2,
+     12,
+     6
+    ]
+   }
+  },
+  "sets": {
+   "110334677": {
+    "id": "110334677",
+    "groupId": "3534609",
+    "round": 1,
+    "fullRoundText": "Winners Quarter-Final",
+    "identifier": "A",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25346135",
+      "prereqType": "seed",
+      "prereqId": "42746186",
+      "prereqPlacement": null,
+      "score": 3
+     },
+     {
+      "entrantId": "25334765",
+      "prereqType": "seed",
+      "prereqId": "42729924",
+      "prereqPlacement": null,
+      "score": 0
+     }
+    ],
+    "winnerId": "25346135",
+    "totalGames": 5,
+    "startedAt": 1795134968000,
+    "completedAt": 1795135372000,
+    "updatedAt": 1795135372000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25346135",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25334765",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25346135",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25334765",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25346135",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25334765",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334678": {
+    "id": "110334678",
+    "groupId": "3534609",
+    "round": 1,
+    "fullRoundText": "Winners Quarter-Final",
+    "identifier": "B",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25321953",
+      "prereqType": "seed",
+      "prereqId": "42710343",
+      "prereqPlacement": null,
+      "score": 2
+     },
+     {
+      "entrantId": "25343720",
+      "prereqType": "seed",
+      "prereqId": "42742549",
+      "prereqPlacement": null,
+      "score": 3
+     }
+    ],
+    "winnerId": "25343720",
+    "totalGames": 5,
+    "startedAt": null,
+    "completedAt": 1795134904000,
+    "updatedAt": 1795134958000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25343720",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25321953",
+      "stage": "Final Destination",
+      "selections": [
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25321953",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25343720",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25343720",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": {
+     "factor": 1,
+     "winnerSeed": 5,
+     "loserSeed": 4
+    }
+   },
+   "110334679": {
+    "id": "110334679",
+    "groupId": "3534609",
+    "round": 1,
+    "fullRoundText": "Winners Quarter-Final",
+    "identifier": "C",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25347037",
+      "prereqType": "seed",
+      "prereqId": "42747304",
+      "prereqPlacement": null,
+      "score": 3
+     },
+     {
+      "entrantId": "25344826",
+      "prereqType": "seed",
+      "prereqId": "42744455",
+      "prereqPlacement": null,
+      "score": 2
+     }
+    ],
+    "winnerId": "25347037",
+    "totalGames": 5,
+    "startedAt": 1795134817000,
+    "completedAt": 1795134853000,
+    "updatedAt": 1795134958000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25344826",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25344826",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25347037",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25344826",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25347037",
+      "stage": "Fountain of Dreams",
+      "selections": [
+       {
+        "entrantId": "25344826",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25344826",
+      "stage": "Final Destination",
+      "selections": [
+       {
+        "entrantId": "25344826",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25347037",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25344826",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334680": {
+    "id": "110334680",
+    "groupId": "3534609",
+    "round": 1,
+    "fullRoundText": "Winners Quarter-Final",
+    "identifier": "D",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25344329",
+      "prereqType": "seed",
+      "prereqId": "42743843",
+      "prereqPlacement": null,
+      "score": 2
+     },
+     {
+      "entrantId": "25317045",
+      "prereqType": "seed",
+      "prereqId": "42703889",
+      "prereqPlacement": null,
+      "score": 3
+     }
+    ],
+    "winnerId": "25317045",
+    "totalGames": 5,
+    "startedAt": 1795134965000,
+    "completedAt": 1795135466000,
+    "updatedAt": 1795135509000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25317045",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25344329",
+        "characterId": 18
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25344329",
+      "stage": "Fountain of Dreams",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25344329",
+        "characterId": 18
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25317045",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25344329",
+        "characterId": 18
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25344329",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25344329",
+        "characterId": 18
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25317045",
+      "stage": "Final Destination",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25344329",
+        "characterId": 18
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": {
+     "factor": 2,
+     "winnerSeed": 6,
+     "loserSeed": 3
+    }
+   },
+   "110334681": {
+    "id": "110334681",
+    "groupId": "3534609",
+    "round": 2,
+    "fullRoundText": "Winners Semi-Final",
+    "identifier": "E",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25346135",
+      "prereqType": "set",
+      "prereqId": "110334677",
+      "prereqPlacement": 1,
+      "score": 3
+     },
+     {
+      "entrantId": "25343720",
+      "prereqType": "set",
+      "prereqId": "110334678",
+      "prereqPlacement": 1,
+      "score": 0
+     }
+    ],
+    "winnerId": "25346135",
+    "totalGames": 5,
+    "startedAt": null,
+    "completedAt": 1795137736000,
+    "updatedAt": 1795137753000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25346135",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25346135",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25346135",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       },
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334682": {
+    "id": "110334682",
+    "groupId": "3534609",
+    "round": 2,
+    "fullRoundText": "Winners Semi-Final",
+    "identifier": "F",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25347037",
+      "prereqType": "set",
+      "prereqId": "110334679",
+      "prereqPlacement": 1,
+      "score": 3
+     },
+     {
+      "entrantId": "25317045",
+      "prereqType": "set",
+      "prereqId": "110334680",
+      "prereqPlacement": 1,
+      "score": 2
+     }
+    ],
+    "winnerId": "25347037",
+    "totalGames": 5,
+    "startedAt": 1795135525000,
+    "completedAt": 1795136801000,
+    "updatedAt": 1795187293000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25347037",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25317045",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25347037",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25317045",
+      "stage": "Fountain of Dreams",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25347037",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334683": {
+    "id": "110334683",
+    "groupId": "3534609",
+    "round": 3,
+    "fullRoundText": "Winners Final",
+    "identifier": "G",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25346135",
+      "prereqType": "set",
+      "prereqId": "110334681",
+      "prereqPlacement": 1,
+      "score": 3
+     },
+     {
+      "entrantId": "25347037",
+      "prereqType": "set",
+      "prereqId": "110334682",
+      "prereqPlacement": 1,
+      "score": 2
+     }
+    ],
+    "winnerId": "25346135",
+    "totalGames": 5,
+    "startedAt": 1795137755000,
+    "completedAt": 1795138773000,
+    "updatedAt": 1795187294000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25346135",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25347037",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25347037",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25346135",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25346135",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 2
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334684": {
+    "id": "110334684",
+    "groupId": "3534609",
+    "round": 4,
+    "fullRoundText": "Grand Final",
+    "identifier": "H",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25346135",
+      "prereqType": "set",
+      "prereqId": "110334683",
+      "prereqPlacement": 1,
+      "score": 3
+     },
+     {
+      "entrantId": "25347037",
+      "prereqType": "set",
+      "prereqId": "110334699",
+      "prereqPlacement": 1,
+      "score": 2
+     }
+    ],
+    "winnerId": "25346135",
+    "totalGames": 5,
+    "startedAt": 1795141801000,
+    "completedAt": 1795141801000,
+    "updatedAt": 1795187296000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25346135",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25347037",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25346135",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25347037",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 6
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25346135",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25346135",
+        "characterId": 9
+       },
+       {
+        "entrantId": "25347037",
+        "characterId": 6
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334694": {
+    "id": "110334694",
+    "groupId": "3534609",
+    "round": -3,
+    "fullRoundText": "Losers Round 1",
+    "identifier": "J",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25334765",
+      "prereqType": "set",
+      "prereqId": "110334690",
+      "prereqPlacement": 1,
+      "score": 0
+     },
+     {
+      "entrantId": "25321953",
+      "prereqType": "set",
+      "prereqId": "110334691",
+      "prereqPlacement": 1,
+      "score": 3
+     }
+    ],
+    "winnerId": "25321953",
+    "totalGames": 5,
+    "startedAt": 1795135410000,
+    "completedAt": 1795136234000,
+    "updatedAt": 1795136235000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25321953",
+      "stage": null,
+      "selections": []
+     },
+     {
+      "order": 2,
+      "winnerId": "25321953",
+      "stage": null,
+      "selections": []
+     },
+     {
+      "order": 3,
+      "winnerId": "25321953",
+      "stage": null,
+      "selections": []
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334695": {
+    "id": "110334695",
+    "groupId": "3534609",
+    "round": -3,
+    "fullRoundText": "Losers Round 1",
+    "identifier": "K",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25344826",
+      "prereqType": "set",
+      "prereqId": "110334692",
+      "prereqPlacement": 1,
+      "score": 1
+     },
+     {
+      "entrantId": "25344329",
+      "prereqType": "set",
+      "prereqId": "110334693",
+      "prereqPlacement": 1,
+      "score": 3
+     }
+    ],
+    "winnerId": "25344329",
+    "totalGames": 5,
+    "startedAt": null,
+    "completedAt": 1795136108000,
+    "updatedAt": 1795136109000,
+    "streamName": null,
+    "station": null,
+    "games": [],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334696": {
+    "id": "110334696",
+    "groupId": "3534609",
+    "round": -4,
+    "fullRoundText": "Losers Quarter-Final",
+    "identifier": "L",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25317045",
+      "prereqType": "set",
+      "prereqId": "110334682",
+      "prereqPlacement": 2,
+      "score": 3
+     },
+     {
+      "entrantId": "25321953",
+      "prereqType": "set",
+      "prereqId": "110334694",
+      "prereqPlacement": 1,
+      "score": 0
+     }
+    ],
+    "winnerId": "25317045",
+    "totalGames": 5,
+    "startedAt": 1795137718000,
+    "completedAt": 1795137718000,
+    "updatedAt": 1795187294000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25317045",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25317045",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25317045",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25321953",
+        "characterId": 3
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": {
+     "factor": 1,
+     "winnerSeed": 6,
+     "loserSeed": 4
+    }
+   },
+   "110334697": {
+    "id": "110334697",
+    "groupId": "3534609",
+    "round": -4,
+    "fullRoundText": "Losers Quarter-Final",
+    "identifier": "M",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25343720",
+      "prereqType": "set",
+      "prereqId": "110334681",
+      "prereqPlacement": 2,
+      "score": 3
+     },
+     {
+      "entrantId": "25344329",
+      "prereqType": "set",
+      "prereqId": "110334695",
+      "prereqPlacement": 1,
+      "score": 1
+     }
+    ],
+    "winnerId": "25343720",
+    "totalGames": 5,
+    "startedAt": null,
+    "completedAt": 1795137751000,
+    "updatedAt": 1795137758000,
+    "streamName": null,
+    "station": null,
+    "games": [],
+    "isDQ": false,
+    "upset": {
+     "factor": 2,
+     "winnerSeed": 5,
+     "loserSeed": 3
+    }
+   },
+   "110334698": {
+    "id": "110334698",
+    "groupId": "3534609",
+    "round": -5,
+    "fullRoundText": "Losers Semi-Final",
+    "identifier": "N",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25317045",
+      "prereqType": "set",
+      "prereqId": "110334696",
+      "prereqPlacement": 1,
+      "score": 3
+     },
+     {
+      "entrantId": "25343720",
+      "prereqType": "set",
+      "prereqId": "110334697",
+      "prereqPlacement": 1,
+      "score": 2
+     }
+    ],
+    "winnerId": "25317045",
+    "totalGames": 5,
+    "startedAt": 1795137754000,
+    "completedAt": 1795140013000,
+    "updatedAt": 1795187295000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25317045",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25343720",
+      "stage": "Dream Land",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25317045",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 4,
+      "winnerId": "25343720",
+      "stage": "Pokémon Stadium",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     },
+     {
+      "order": 5,
+      "winnerId": "25317045",
+      "stage": "Fountain of Dreams",
+      "selections": [
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       },
+       {
+        "entrantId": "25343720",
+        "characterId": 2
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   },
+   "110334699": {
+    "id": "110334699",
+    "groupId": "3534609",
+    "round": -6,
+    "fullRoundText": "Losers Final",
+    "identifier": "O",
+    "state": "COMPLETED",
+    "queued": false,
+    "slots": [
+     {
+      "entrantId": "25347037",
+      "prereqType": "set",
+      "prereqId": "110334683",
+      "prereqPlacement": 2,
+      "score": 3
+     },
+     {
+      "entrantId": "25317045",
+      "prereqType": "set",
+      "prereqId": "110334698",
+      "prereqPlacement": 1,
+      "score": 0
+     }
+    ],
+    "winnerId": "25347037",
+    "totalGames": 5,
+    "startedAt": 1795140671000,
+    "completedAt": 1795140671000,
+    "updatedAt": 1795187295000,
+    "streamName": null,
+    "station": null,
+    "games": [
+     {
+      "order": 1,
+      "winnerId": "25347037",
+      "stage": "Battlefield",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 2,
+      "winnerId": "25347037",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 14
+       }
+      ]
+     },
+     {
+      "order": 3,
+      "winnerId": "25347037",
+      "stage": "Yoshi's Story",
+      "selections": [
+       {
+        "entrantId": "25347037",
+        "characterId": 12
+       },
+       {
+        "entrantId": "25317045",
+        "characterId": 7
+       }
+      ]
+     }
+    ],
+    "isDQ": false,
+    "upset": null
+   }
+  },
+  "streamQueue": []
+ }
+}

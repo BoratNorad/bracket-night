@@ -1,0 +1,45 @@
+# Render Blueprint: one web service (API + SPA) and a free Key Value (Redis) cache.
+# Deploy: Render dashboard → New → Blueprint → pick this repo. Then fill the `sync: false` secrets.
+services:
+  - type: web
+    name: bracket-night
+    runtime: node
+    plan: free # free sleeps after ~15 min idle; open the site a few minutes before bracket
+    region: virginia
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: STARTGG_TOKEN
+        sync: false
+      - key: LUCKYSTATS_API_KEY
+        sync: false
+      - key: LUCKYSTATS_REGION_SLUG
+        sync: false
+      - key: TWITCH_CLIENT_ID
+        sync: false
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: PUBLIC_HOSTNAMES
+        sync: false # e.g. bracket-night.onrender.com (comma-separated; localhost is always added)
+      - key: ADMIN_KEY
+        sync: false # optional: protects "Warm LuckyStats cache" and "Refresh now"
+      - key: ANTHROPIC_API_KEY
+        sync: false # Phase 2 (AI recap); unused in Phase 1
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: bracket-night-cache
+          property: connectionString
+
+  - type: keyvalue
+    name: bracket-night-cache
+    plan: free
+    region: virginia
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # only reachable from services in this Render account

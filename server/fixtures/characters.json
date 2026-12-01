@@ -1,0 +1,142 @@
+[
+ {
+  "id": 1,
+  "name": "Bowser",
+  "image": "https://images.start.gg/images/character/1/image-e037c945926ed3c455e6f3844dd2c4c3.png"
+ },
+ {
+  "id": 2,
+  "name": "Captain Falcon",
+  "image": "https://images.start.gg/images/character/2/image-b3c33a1a600b53fd7d0750d38f37e665.png"
+ },
+ {
+  "id": 3,
+  "name": "Donkey Kong",
+  "image": "https://images.start.gg/images/character/3/image-803995c0e10bc359ea6a7fb7a9f23e78.png"
+ },
+ {
+  "id": 4,
+  "name": "Dr. Mario",
+  "image": "https://images.start.gg/images/character/4/image-afe3635350c115deca38e09e01adfce0.png"
+ },
+ {
+  "id": 5,
+  "name": "Falco",
+  "image": "https://images.start.gg/images/character/5/image-325f30eee6631a6989a345e98da764e2.png"
+ },
+ {
+  "id": 6,
+  "name": "Fox",
+  "image": "https://images.start.gg/images/character/6/image-55b92279973dc72a6e2ae99b2e22a21c.png"
+ },
+ {
+  "id": 7,
+  "name": "Ganondorf",
+  "image": "https://images.start.gg/images/character/7/image-d9b5589528a705cfacdc7b7e38144302.png"
+ },
+ {
+  "id": 8,
+  "name": "Ice Climbers",
+  "image": "https://images.start.gg/images/character/8/image-4466e095b8d678180a3b825eb30d5428.png"
+ },
+ {
+  "id": 9,
+  "name": "Jigglypuff",
+  "image": "https://images.start.gg/images/character/9/image-d985265ef0d8fc9d1c8952132dd99a29.png"
+ },
+ {
+  "id": 10,
+  "name": "Kirby",
+  "image": "https://images.start.gg/images/character/10/image-7d5ad38ba7e001498f6537a6881eeecb.png"
+ },
+ {
+  "id": 11,
+  "name": "Link",
+  "image": "https://images.start.gg/images/character/11/image-1f0c8f065c0804a053c130d2f355d9fb.png"
+ },
+ {
+  "id": 12,
+  "name": "Luigi",
+  "image": "https://images.start.gg/images/character/12/image-f583318c7efb80b6fa7a3f5e45657670.png"
+ },
+ {
+  "id": 13,
+  "name": "Mario",
+  "image": "https://images.start.gg/images/character/13/image-dfcb808542da6ba2bf41a24e9494f8df.png"
+ },
+ {
+  "id": 14,
+  "name": "Marth",
+  "image": "https://images.start.gg/images/character/14/image-8c91c208bb2d4215c1428a7254454cff.png"
+ },
+ {
+  "id": 15,
+  "name": "Mewtwo",
+  "image": "https://images.start.gg/images/character/15/image-693b316a7d60158d05ff784a4df14434.png"
+ },
+ {
+  "id": 16,
+  "name": "Mr. Game & Watch",
+  "image": "https://images.start.gg/images/character/16/image-612796e66ce5c8dacb6693c240fe7665.png"
+ },
+ {
+  "id": 17,
+  "name": "Ness",
+  "image": "https://images.start.gg/images/character/17/image-4c1f455042a04dd87660b0ef81405170.png"
+ },
+ {
+  "id": 18,
+  "name": "Peach",
+  "image": "https://images.start.gg/images/character/18/image-d2f96f79292d23ede1d456607ca33384.png"
+ },
+ {
+  "id": 19,
+  "name": "Pichu",
+  "image": "https://images.start.gg/images/character/19/image-28523cdb65d3f09a88113f52a08e8a02.png"
+ },
+ {
+  "id": 20,
+  "name": "Pikachu",
+  "image": "https://images.start.gg/images/character/20/image-6232a3460eaf76d10c03f5f5724cee19.png"
+ },
+ {
+  "id": 21,
+  "name": "Roy",
+  "image": "https://images.start.gg/images/character/21/image-3e1d15af70444adbbbba169a66d64ffe.png"
+ },
+ {
+  "id": 22,
+  "name": "Samus",
+  "image": "https://images.start.gg/images/character/22/image-e6d3acbe1b82a1d2ec3c5ea616283997.png"
+ },
+ {
+  "id": 23,
+  "name": "Sheik",
+  "image": "https://images.start.gg/images/character/23/image-696cf22872b76795f6350dcde8494a70.png"
+ },
+ {
+  "id": 24,
+  "name": "Yoshi",
+  "image": "https://images.start.gg/images/character/24/image-3e88f767758033529cf9d23f5100fac8.png"
+ },
+ {
+  "id": 25,
+  "name": "Young Link",
+  "image": "https://images.start.gg/images/character/25/image-0ad438561bd5e7245b36e94f6e5f8bb2.png"
+ },
+ {
+  "id": 26,
+  "name": "Zelda",
+  "image": "https://images.start.gg/images/character/26/image-5538f3b847f4f0b8499290c91b9a4fd9.png"
+ },
+ {
+  "id": 628,
+  "name": "Sheik / Zelda",
+  "image": "https://images.start.gg/images/character/628/image-4812ba52b187ec3e21ee878c3d4f0de7.png"
+ },
+ {
+  "id": 1744,
+  "name": "Random Character",
+  "image": "https://images.start.gg/images/character/1744/image-ee4d02cf4c38c39cdf9dbefac8a17cf1.png"
+ }
+]
