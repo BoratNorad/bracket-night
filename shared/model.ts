@@ -180,6 +180,20 @@ export interface LuckyPlayerView {
   twitch: string | null;
 }
 
+export interface LuckyMatchupView {
+  winProbA: number | null; // set win probability
+  gameWinProbA: number | null;
+  bestOf: number | null;
+  ifAWins: { a: number | null; b: number | null } | null; // projected rating change
+  ifBWins: { a: number | null; b: number | null } | null;
+  glickoRank: { a: number | null; b: number | null };
+  careerSets: { a: number | null; b: number | null };
+  streak: { leader: 'a' | 'b'; length: number } | null;
+  daysSinceLast: number | null;
+  totalSets: number | null;
+  recent: { date: number | null; winner: 'a' | 'b'; score: string | null; event: string | null; round: string | null; online: boolean }[];
+}
+
 export interface H2HView {
   aWins: number;
   bWins: number;
@@ -198,7 +212,7 @@ export interface MatchupView {
   ratingA: RatingView | null;
   ratingB: RatingView | null;
   winProbA: { value: number; provenance: Provenance; label: string } | null;
-  lucky: { a: LuckyPlayerView | null; b: LuckyPlayerView | null; raw?: unknown } | null;
+  lucky: { a: LuckyPlayerView | null; b: LuckyPlayerView | null; match: LuckyMatchupView | null } | null;
   pathA: string[]; // set ids played tonight, chronological
   pathB: string[];
   notes: string[];

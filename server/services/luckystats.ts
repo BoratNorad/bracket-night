@@ -18,6 +18,7 @@ export type LSState = 'ok' | 'disabled' | 'invalid-key' | 'blocked' | 'quota' | 
 const TIERS: Record<string, { burst: number; batch: number }> = {
   free: { burst: 10, batch: 1 },
   premium: { burst: 30, batch: 25 },
+  power: { burst: 60, batch: 25 }, // header value observed in production
   'power user': { burst: 60, batch: 25 },
   power_user: { burst: 60, batch: 25 },
 };
@@ -371,24 +372,105 @@ export interface LSIds {
   playerId: string | null;
 }
 
+type Pair<T> = { a: T; b: T };
+
+export interface LSRecentSet {
+  date: number | null;
+  winner: 'a' | 'b';
+  score: string | null;
+  event: string | null;
+  round: string | null;
+  online: boolean;
+}
+
+/** stream/players matchup block, oriented to (a, b). Shape verified against the live API on 2026-12-01. */
 export interface LSMatchupResult {
   a: LSStreamPlayer | null;
   b: LSStreamPlayer | null;
   aWins: number | null;
   bWins: number | null;
-  winProbA: number | null;
+  totalSets: number | null;
+  winProbA: number | null; // set win probability (best-of aware)
+  gameWinProbA: number | null;
+  bestOf: number | null;
+  rd: Pair<number | null>;
+  ifAWins: Pair<number | null> | null; // projected rating deltas
+  ifBWins: Pair<number | null> | null;
+  glickoRank: Pair<number | null>;
+  careerSets: Pair<number | null>;
+  streak: { leader: 'a' | 'b'; length: number } | null;
+  daysSinceLast: number | null;
+  recent: LSRecentSet[];
   raw: unknown;
   fetchedAt: number;
 }
 
-const pickNumber = (o: Record<string, unknown> | null | undefined, keys: string[]): number | null => {
-  if (!o) return null;
-  for (const k of keys) {
-    const v = o[k];
-    if (typeof v === 'number' && Number.isFinite(v)) return v;
-  }
-  return null;
+const asNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' ? (v as Record<string, unknown>) : null);
+const iso = (v: unknown): number | null => {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? t : null;
 };
+
+/** Parse the matchup block. p1IsA says whether LuckyStats' player1 is our side a. */
+export function parseMatchupBlock(m: Record<string, unknown> | null, p1IsA: boolean): Omit<LSMatchupResult, 'a' | 'b' | 'raw' | 'fetchedAt'> {
+  const side = (v: unknown): Pair<number | null> => {
+    const o = obj(v);
+    const p1 = asNum(o?.player1);
+    const p2 = asNum(o?.player2);
+    return p1IsA ? { a: p1, b: p2 } : { a: p2, b: p1 };
+  };
+  const who = (v: unknown): 'a' | 'b' | null => (v === 'player1' ? (p1IsA ? 'a' : 'b') : v === 'player2' ? (p1IsA ? 'b' : 'a') : null);
+  const h2h = obj(m?.h2h);
+  const wins = h2h ? (p1IsA ? [asNum(h2h.player1Wins), asNum(h2h.player2Wins)] : [asNum(h2h.player2Wins), asNum(h2h.player1Wins)]) : [null, null];
+  const wp = obj(m?.winProbability);
+  const setWp = side(obj(wp?.blended) ?? obj(wp?.glickoOnly));
+  const gameWp = side(wp?.game);
+  const est = obj(m?.estimatedGlickoAfterNextSet);
+  const deltas = (v: unknown): Pair<number | null> | null => {
+    const o = obj(v);
+    if (!o) return null;
+    return side({ player1: asNum(obj(o.player1)?.ratingDelta), player2: asNum(obj(o.player2)?.ratingDelta) });
+  };
+  const if1 = deltas(est?.ifPlayer1Wins);
+  const if2 = deltas(est?.ifPlayer2Wins);
+  const rdSrc = obj(obj(est?.ifPlayer1Wins));
+  const rd = side({ player1: asNum(obj(rdSrc?.player1)?.rdBefore), player2: asNum(obj(rdSrc?.player2)?.rdBefore) });
+  const cmp = obj(m?.comparison);
+  const meta = obj(m?.matchupMeta);
+  const streakO = obj(meta?.activeWinStreakFromMostRecentSet);
+  const leader = who(streakO?.leader);
+  const recent = (Array.isArray(h2h?.recentSets) ? (h2h!.recentSets as unknown[]) : [])
+    .map(obj)
+    .filter((r): r is Record<string, unknown> => Boolean(r))
+    .map((r) => ({
+      date: iso(r.completedAt),
+      winner: who(r.winner) ?? 'a',
+      score: typeof r.score === 'string' ? r.score : null,
+      event: typeof r.tournamentName === 'string' ? r.tournamentName : null,
+      round: typeof r.fullRoundText === 'string' ? r.fullRoundText : null,
+      online: Boolean(r.isOnline),
+    }))
+    .slice(0, 8);
+  return {
+    aWins: wins[0],
+    bWins: wins[1],
+    totalSets: asNum(h2h?.totalSets),
+    winProbA: setWp.a,
+    gameWinProbA: gameWp.a,
+    bestOf: asNum(wp?.bestOf),
+    rd,
+    ifAWins: p1IsA ? if1 : if2,
+    ifBWins: p1IsA ? if2 : if1,
+    glickoRank: side(cmp?.glickoRank),
+    careerSets: side(cmp?.careerTotalSets),
+    streak: leader && asNum(streakO?.length) ? { leader, length: asNum(streakO?.length)! } : null,
+    daysSinceLast: asNum(meta?.daysSinceLastMatch),
+    recent,
+  };
+}
+
+const flip = <T,>(p: Pair<T>): Pair<T> => ({ a: p.b, b: p.a });
 
 export class LuckyStatsService {
   constructor(
@@ -408,7 +490,7 @@ export class LuckyStatsService {
     const keyA = a.userId ?? `p${a.playerId}`;
     const keyB = b.userId ?? `p${b.playerId}`;
     const [x, y] = [keyA, keyB].sort();
-    const cacheKey = `ls:mu:${x}:${y}`;
+    const cacheKey = `ls:mu2:${x}:${y}`; // v2: full matchup block
     const cached = await this.cache.get<LSMatchupResult | { none: true }>(cacheKey);
     if (cached) return 'none' in cached ? null : this.orient(cached, keyA === x);
     // Always request in sorted order so the cached orientation is stable.
@@ -462,15 +544,10 @@ export class LuckyStatsService {
     this.client.logMatchupShapeOnce(m);
     const px = res.players.find((p) => p.startggUserId && p.startggUserId === ix.userId) ?? res.players[0] ?? null;
     const py = res.players.find((p) => p.startggUserId && p.startggUserId === iy.userId) ?? res.players[1] ?? null;
-    const result: LSMatchupResult = {
-      a: px,
-      b: py,
-      aWins: m ? pickNumber(m, ['player1Wins']) : null,
-      bWins: m ? pickNumber(m, ['player2Wins']) : null,
-      winProbA: m ? pickNumber(m, ['player1WinProbability', 'player1WinProb', 'winProbability1', 'p1WinProbability']) : null,
-      raw: m,
-      fetchedAt: Date.now(),
-    };
+    // LuckyStats says which id is player1 in matchup.order; fall back to request order.
+    const order = Array.isArray(m?.order) ? (m!.order as unknown[]).map(String) : null;
+    const p1IsX = order ? order[0] === (ix.userId ?? ix.playerId) || order[1] !== (ix.userId ?? ix.playerId) : true;
+    const result: LSMatchupResult = { a: px, b: py, ...parseMatchupBlock(m, p1IsX), raw: m, fetchedAt: Date.now() };
     await this.cache.set(cacheKey, result, NIGHT);
     for (const [ids, p] of [
       [ix, px],
@@ -482,13 +559,22 @@ export class LuckyStatsService {
 
   private orient(r: LSMatchupResult, aIsFirst: boolean): LSMatchupResult {
     if (aIsFirst) return r;
+    const inv = (v: number | null) => (v == null ? null : 1 - v);
     return {
       ...r,
       a: r.b,
       b: r.a,
       aWins: r.bWins,
       bWins: r.aWins,
-      winProbA: r.winProbA == null ? null : 1 - (r.winProbA > 1 ? r.winProbA / 100 : r.winProbA),
+      winProbA: inv(r.winProbA),
+      gameWinProbA: inv(r.gameWinProbA),
+      rd: flip(r.rd),
+      ifAWins: r.ifBWins ? flip(r.ifBWins) : null,
+      ifBWins: r.ifAWins ? flip(r.ifAWins) : null,
+      glickoRank: flip(r.glickoRank),
+      careerSets: flip(r.careerSets),
+      streak: r.streak ? { ...r.streak, leader: r.streak.leader === 'a' ? 'b' : 'a' } : null,
+      recent: r.recent.map((x) => ({ ...x, winner: x.winner === 'a' ? 'b' : 'a' })),
     };
   }
 

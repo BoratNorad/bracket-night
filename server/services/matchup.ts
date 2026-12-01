@@ -19,14 +19,14 @@ export function pathTonight(entrantId: string | null, sets: Record<string, SetVi
     .map((s) => s.id);
 }
 
-export function toLuckyView(p: LSStreamPlayer | null): LuckyPlayerView | null {
+export function toLuckyView(p: LSStreamPlayer | null, rd: number | null = null): LuckyPlayerView | null {
   if (!p) return null;
   return {
     id: p.id,
     // Only link to URLs LuckyStats gives us; we don't guess their URL scheme.
     url: p.url ?? 'https://luckystats.gg/?tab=players',
     elo: p.elo ?? null,
-    eloRd: p.eloRd ?? null,
+    eloRd: rd ?? p.eloRd ?? null,
     luckyRank: p.luckyRank ?? null,
     playerClass: null,
     primaryRegion: p.primaryRegion ?? null,
@@ -113,18 +113,43 @@ export class MatchupService {
         const pri = clicked ? Math.min(LSPriority.CLICK, this.luckyPriority(set)) : this.luckyPriority(set);
         const m = await this.lucky.matchup(ea.player, eb.player, pri);
         if (m) {
-          view.lucky = { a: toLuckyView(m.a), b: toLuckyView(m.b), raw: m.raw };
           const asOf = m.fetchedAt;
-          if (m.a?.elo != null) view.ratingA = { rating: m.a.elo, rd: m.a.eloRd ?? null, provenance: prov('cached', 'luckystats', asOf), label: 'LuckyStats Elo' };
-          if (m.b?.elo != null) view.ratingB = { rating: m.b.elo, rd: m.b.eloRd ?? null, provenance: prov('cached', 'luckystats', asOf), label: 'LuckyStats Elo' };
+          view.lucky = {
+            a: toLuckyView(m.a, m.rd?.a ?? null),
+            b: toLuckyView(m.b, m.rd?.b ?? null),
+            match: m.recent
+              ? {
+                  winProbA: m.winProbA,
+                  gameWinProbA: m.gameWinProbA,
+                  bestOf: m.bestOf,
+                  ifAWins: m.ifAWins,
+                  ifBWins: m.ifBWins,
+                  glickoRank: m.glickoRank,
+                  careerSets: m.careerSets,
+                  streak: m.streak,
+                  daysSinceLast: m.daysSinceLast,
+                  totalSets: m.totalSets,
+                  recent: m.recent,
+                }
+              : null,
+          };
+          const lsProv = prov('cached', 'luckystats', asOf);
+          if (m.a?.elo != null) view.ratingA = { rating: m.a.elo, rd: m.rd?.a ?? m.a.eloRd ?? null, provenance: lsProv, label: 'LuckyStats rating' };
+          if (m.b?.elo != null) view.ratingB = { rating: m.b.elo, rd: m.rd?.b ?? m.b.eloRd ?? null, provenance: lsProv, label: 'LuckyStats rating' };
           if (m.aWins != null && m.bWins != null) {
-            const includes = await this.lucky.hasEvent(st.event.id);
+            // LuckyStats only counts events it has ingested. Tonight usually isn't yet; never double-count.
+            const includes = m.recent?.some((r) => r.event === st.tournament.name) || (await this.lucky.hasEvent(st.event.id));
             const merged = mergeH2H({ aWins: m.aWins, bWins: m.bWins }, { aWins: tA, bWins: tB }, includes);
-            view.h2h = { ...merged, lastMeeting: null, provenance: prov('cached', 'luckystats', asOf), basis: 'luckystats' };
+            const last = m.recent?.[0];
+            view.h2h = {
+              ...merged,
+              lastMeeting: last ? { date: last.date, event: [last.event, last.round].filter(Boolean).join(' · ') || null, score: last.score, winner: last.winner } : null,
+              provenance: lsProv,
+              basis: 'luckystats',
+            };
           }
           if (m.winProbA != null) {
-            const v = m.winProbA > 1 ? m.winProbA / 100 : m.winProbA;
-            view.winProbA = { value: v, provenance: prov('cached', 'luckystats', asOf), label: 'LuckyStats' };
+            view.winProbA = { value: m.winProbA, provenance: lsProv, label: m.bestOf ? `LuckyStats · Bo${m.bestOf} set` : 'LuckyStats' };
           }
           lsDone = true;
         }

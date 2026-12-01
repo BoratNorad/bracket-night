@@ -2,11 +2,12 @@
 import type { LayoutItem } from 'react-grid-layout';
 import { b64urlDecode, b64urlEncode, load, save } from './storage';
 
-export type PresetId = 'to' | 'watch' | 'theater' | 'projector';
+export type PresetId = 'to' | 'watch' | 'stream' | 'theater' | 'projector';
 
 export const PRESETS: { id: PresetId; label: string; hint: string }[] = [
   { id: 'to', label: 'TO Mode', hint: 'Bracket, set queue, stream queue, alerts' },
   { id: 'watch', label: 'Watch Party', hint: 'Bracket stream + chat + TNF + live sets' },
+  { id: 'stream', label: 'Stream Match', hint: 'Stream + live H2H and stats for the on-stream set' },
   { id: 'theater', label: 'Theater', hint: 'One big stream with stats overlay' },
   { id: 'projector', label: 'Projector', hint: 'Big bracket and up-next for the venue TV' },
 ];
@@ -39,6 +40,7 @@ export const SCORE_LEAGUES: { id: string; label: string }[] = [
 ];
 
 export const PANEL_CATALOG: { id: string; label: string; hint: string; w: number; h: number; minW: number; minH: number }[] = [
+  { id: 'streammatch', label: 'Stream match stats', hint: 'H2H + ratings for the set on stream', w: 4, h: 18, minW: 3, minH: 8 },
   { id: 'bracket', label: 'Bracket', hint: 'Live SVG bracket', w: 8, h: 16, minW: 3, minH: 5 },
   { id: 'queue', label: 'Set queue', hint: 'In progress, up next, on deck', w: 4, h: 11, minW: 3, minH: 6 },
   { id: 'alerts', label: 'Alerts', hint: 'Stale sets and source problems', w: 4, h: 6, minW: 3, minH: 4 },
@@ -97,6 +99,16 @@ export function presetLayout(id: PresetId, streams: StreamSpec[]): Item[] {
       items.push({ i: 'bracket', x: 7, y: 15, w: 5, h: 6, minW: 3, minH: 5 });
       if (second) items.push({ i: 'nfl', x: 7, y: 21, w: 5, h: 4, minW: 2, minH: 3 });
       rest.forEach((s, k) => items.push(streamItem(s.channel, (k % 3) * 4, 25 + Math.floor(k / 3) * 8, 4, 8)));
+      return items;
+    }
+    case 'stream': {
+      const items: Item[] = [];
+      if (first) items.push(streamItem(first.channel, 0, 0, 8, 15));
+      items.push({ i: 'streammatch', x: first ? 8 : 0, y: 0, w: first ? 4 : 12, h: 22, minW: 3, minH: 8 });
+      if (first?.chat) {
+        items.push(chatItem(first.channel, 0, 15, 3, 7));
+        items.push({ i: 'live', x: 3, y: 15, w: 5, h: 7, minW: 3, minH: 4 });
+      } else items.push({ i: 'live', x: 0, y: 15, w: first ? 8 : 12, h: 7, minW: 3, minH: 4 });
       return items;
     }
     case 'theater': {

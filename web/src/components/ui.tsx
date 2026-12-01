@@ -80,8 +80,8 @@ export function Prov({ p }: { p: Provenance | null | undefined }) {
   if (!p) return null;
   const when = new Date(p.asOf).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return (
-    <span className={`chip !text-[0.56rem] ${PROV_STYLE[p.kind]}`} title={`${p.kind} · ${SRC[p.source]} · as of ${when}`}>
-      {p.kind} · {SRC[p.source]}
+    <span className={`chip shrink-0 whitespace-nowrap !text-[0.56rem] ${PROV_STYLE[p.kind]}`} title={`${p.kind} · ${SRC[p.source]} · as of ${when}`}>
+      {p.source === 'bracket-night' ? 'computed by us' : `${SRC[p.source]} · ${p.kind}`}
     </span>
   );
 }

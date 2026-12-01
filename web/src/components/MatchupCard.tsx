@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { EntrantView, LuckyPlayerView, MatchupView, RatingView, SetView } from '../../../shared/model';
+import type { EntrantView, LuckyMatchupView, LuckyPlayerView, MatchupView, RatingView, SetView } from '../../../shared/model';
 import { useStore } from '../lib/store';
 import { CharIcon, Prov, StateChip, Tag } from './ui';
 
@@ -33,7 +33,7 @@ export function MatchupCard() {
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <CardBody setId={setId} onClose={() => close(null)} />
+            <MatchupDetails setId={setId} onClose={() => close(null)} />
           </motion.div>
         </motion.div>
       )}
@@ -41,7 +41,8 @@ export function MatchupCard() {
   );
 }
 
-function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
+/** Matchup details for one set. Used by the modal card and by the Stream Match panel. */
+export function MatchupDetails({ setId, onClose, auto = false, narrow = false }: { setId: string; onClose?: () => void; auto?: boolean; narrow?: boolean }) {
   const snap = useStore((s) => s.snap);
   const slug = useStore((s) => s.slug);
   const pr = useStore((s) => s.prByEntrant);
@@ -54,7 +55,7 @@ function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      fetch(`/api/matchup?t=${encodeURIComponent(slug)}&set=${encodeURIComponent(setId)}`)
+      fetch(`/api/matchup?t=${encodeURIComponent(slug)}&set=${encodeURIComponent(setId)}${auto ? '&auto=1' : ''}`)
         .then(async (r) => {
           const j = await r.json();
           if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
@@ -72,7 +73,7 @@ function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
       alive = false;
       if (id) clearInterval(id);
     };
-  }, [setId, slug, done]);
+  }, [setId, slug, done, auto]);
 
   if (!snap || !set) return <div className="p-6 text-fog">Set not found.</div>;
   const [a, b] = set.slots.map((x) => (x.entrantId ? snap.entrants[x.entrantId] : null));
@@ -89,9 +90,11 @@ function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
           {set.station != null ? ` · Setup ${set.station}` : ''}
         </span>
         {set.upset && <span className="chip bg-magenta/20 text-magenta">Upset factor {set.upset.factor}</span>}
-        <button onClick={onClose} className="ml-auto rounded-md border border-line px-2 py-0.5 text-sm text-mist hover:border-cyan" aria-label="Close">
-          ✕
-        </button>
+        {onClose && (
+          <button onClick={onClose} className="ml-auto rounded-md border border-line px-2 py-0.5 text-sm text-mist hover:border-cyan" aria-label="Close">
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-4">
@@ -126,7 +129,7 @@ function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
         </div>
       )}
 
-      <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+      <div className={`grid gap-3 px-4 pb-4 ${narrow ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
         <Box title="Head-to-head" right={<Prov p={data?.h2h?.provenance} />}>
           {data?.h2h ? (
             <div>
@@ -205,9 +208,32 @@ function CardBody({ setId, onClose }: { setId: string; onClose: () => void }) {
               </a>
             }
           >
+            {data!.lucky!.match && <LuckyMatchStrip m={data!.lucky!.match} a={a} b={b} />}
             <div className="grid grid-cols-2 gap-4">
-              <LuckyBlock p={data!.lucky!.a} />
-              <LuckyBlock p={data!.lucky!.b} />
+              <LuckyBlock p={data!.lucky!.a} m={data!.lucky!.match} side="a" />
+              <LuckyBlock p={data!.lucky!.b} m={data!.lucky!.match} side="b" />
+            </div>
+          </Box>
+        )}
+
+        {data?.lucky?.match && data.lucky.match.recent.length > 0 && (
+          <Box
+            title={`Head-to-head history${data.lucky.match.totalSets ? ` · ${data.lucky.match.totalSets} sets` : ''}`}
+            className="sm:col-span-2"
+            right={<span className="text-[0.62rem] text-fog">LuckyStats</span>}
+          >
+            <div className="space-y-0.5 text-xs">
+              {data.lucky.match.recent.slice(0, narrow ? 4 : 6).map((r, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className={`w-20 shrink-0 truncate font-semibold ${r.winner === 'a' ? 'text-cyan' : 'text-magenta'}`}>{r.winner === 'a' ? a?.player.gamerTag : b?.player.gamerTag}</span>
+                  <span className="num w-8 shrink-0 text-mist">{r.score ?? ''}</span>
+                  <span className="min-w-0 flex-1 truncate text-fog">
+                    {r.event}
+                    {r.round ? ` · ${r.round}` : ''}
+                  </span>
+                  <span className="num shrink-0 text-[0.65rem] text-fog">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' }) : ''}</span>
+                </div>
+              ))}
             </div>
           </Box>
         )}
@@ -266,12 +292,44 @@ function AddStreamLink({ channel }: { channel: string }) {
   );
 }
 
-function LuckyBlock({ p }: { p: LuckyPlayerView | null }) {
+/** One-line summary of the LuckyStats matchup block: streak, recency, per-game odds. */
+function LuckyMatchStrip({ m, a, b }: { m: LuckyMatchupView; a: EntrantView | null; b: EntrantView | null }) {
+  const name = (s: 'a' | 'b') => (s === 'a' ? a?.player.gamerTag : b?.player.gamerTag) ?? '?';
+  const bits: string[] = [];
+  if (m.streak && m.streak.length >= 2) bits.push(`${name(m.streak.leader)} has won the last ${m.streak.length}`);
+  if (m.daysSinceLast != null) bits.push(m.daysSinceLast === 0 ? 'last played today' : `last played ${m.daysSinceLast} day${m.daysSinceLast === 1 ? '' : 's'} ago`);
+  if (m.gameWinProbA != null) bits.push(`per game ${Math.round(m.gameWinProbA * 100)}–${Math.round((1 - m.gameWinProbA) * 100)}`);
+  if (!bits.length) return null;
+  return <div className="mb-3 rounded-lg bg-ink-800/70 px-2.5 py-1.5 text-xs text-mist">{bits.join(' · ')}</div>;
+}
+
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toFixed(1)}`;
+
+function LuckyBlock({ p, m, side }: { p: LuckyPlayerView | null; m?: LuckyMatchupView | null; side?: 'a' | 'b' }) {
   if (!p) return <div className="text-xs text-fog">Not on LuckyStats.</div>;
   const adv = p.advanced;
   const low = adv ? adv.games < 20 : true;
+  const win = side && m ? (side === 'a' ? m.ifAWins?.a : m.ifBWins?.b) : null;
+  const lose = side && m ? (side === 'a' ? m.ifBWins?.a : m.ifAWins?.b) : null;
+  const gRank = side && m ? m.glickoRank[side] : null;
+  const career = side && m ? m.careerSets[side] : null;
   return (
     <div className="text-xs">
+      {(win != null || lose != null) && (
+        <div className="mb-1.5 flex items-center gap-2" title="Projected LuckyStats rating change from this set">
+          <span className="text-fog">Rating if win</span>
+          <span className="num font-semibold text-lime">{win != null ? signed(win) : '–'}</span>
+          <span className="text-fog">· lose</span>
+          <span className="num font-semibold text-red">{lose != null ? signed(lose) : '–'}</span>
+        </div>
+      )}
+      {(gRank != null || career != null) && (
+        <div className="mb-1.5 text-fog">
+          {gRank != null && <span className="num">#{gRank.toLocaleString()} rated</span>}
+          {gRank != null && career != null && ' · '}
+          {career != null && <span className="num">{career.toLocaleString()} career sets</span>}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {p.elo != null && (
           <span className="num text-base text-snow">

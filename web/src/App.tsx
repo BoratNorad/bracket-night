@@ -10,6 +10,7 @@ import { Ticker } from './components/Ticker';
 import { AdminDrawer } from './components/AdminDrawer';
 import { ErrorBoundary, PanelClose } from './components/ui';
 import { ScoresPanel } from './panels/Scores';
+import { StreamMatchPanel } from './panels/StreamMatch';
 import { BracketPanel } from './panels/Bracket';
 import { AlertsPanel, LiveSetsPanel, QueuePanel, StreamQueuePanel, WaitingPanel } from './panels/ToPanels';
 import { ChatPanel, NflPanel, StreamPanel, TwitchStatusPoller } from './panels/Streams';
@@ -165,6 +166,7 @@ export function PanelFor({ id }: { id: string }) {
     if (id === 'waiting') return <WaitingPanel />;
     if (id === 'live') return <LiveSetsPanel />;
     if (id === 'nfl') return <NflPanel />;
+    if (id === 'streammatch') return <StreamMatchPanel />;
     if (id.startsWith('scores:')) return <ScoresPanel panelId={id} league={id.slice(7)} />;
     if (id.startsWith('stream:')) return <StreamPanel channel={id.slice(7)} overlay={preset === 'theater'} />;
     if (id.startsWith('chat:')) return <ChatPanel channel={id.slice(5)} />;

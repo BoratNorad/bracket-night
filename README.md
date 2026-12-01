@@ -69,7 +69,7 @@ shared/: Zod model, bracket layout, upset factor, Glicko-2, H2H, TO queue deriva
 | Source | Status | Notes |
 |---|---|---|
 | **start.gg** GraphQL | ✅ Primary | Official API with a bearer token. Limits are 80 req/60 s and 1,000 objects per request, handled by the token bucket, per-page object estimates, and backoff on "Rate limit exceeded". Every query is validated against the live schema (`npm run validate:queries`). |
-| **LuckyStats** `/api/v1` | ⚠️ Built, currently blocked at the edge | This is the official API from `LUCKYSTATS_INTEGRATION.md`, and our client follows it: priority queue, reserve thresholds, `Retry-After`, 503 backoff, ID fallbacks, negative caching, required "Data: LuckyStats.gg" attribution. **On Nov 30, every request from my dev machine, including keyed `/api/v1/stream/players` calls, got a Vercel Security Checkpoint (`429`, `x-vercel-mitigated: challenge`).** The client treats that as `blocked`, pauses 15 min, and the app falls back to start.gg H2H and local Glicko-2. Render's IP may fare differently; check **⋯ → Sources & quotas** after deploying. |
+| **LuckyStats** `/api/v1` | ✅ Working (since Dec 1) | Official API from `LUCKYSTATS_INTEGRATION.md`. The maintainer lifted the Vercel bot checkpoint for our API traffic. Our account is on the **Power** tier (1,500/hr, 15,000/day). The client follows the guide: priority queue, reserve thresholds, `Retry-After`, 503 backoff, ID fallbacks, negative caching, and the required "Data: LuckyStats.gg" attribution. If it ever breaks, the app falls back to start.gg H2H and local Glicko-2. |
 | **Local Glicko-2** | ✅ Fallback | Built from each entrant's last ~160 offline start.gg sets, excluding tonight. It's labeled "computed by us" and isn't comparable to LuckyStats Elo. New players show as unrated (1500 ± 350). |
 | **Twitch** embeds | ✅ | Official `player.twitch.tv/js/embed/v1.js` player plus the chat iframe. `parent` = `PUBLIC_HOSTNAMES` + current host + localhost. Browsers force muted autoplay, so unmuting takes one click. Below 400 px wide Twitch embeds aren't interactive, so phones get "open stream" buttons with an opt-in embed. |
 | **Twitch Helix** | ✅ Optional | App access token (client credentials), `GET /helix/streams`, cached 30 s. |
@@ -80,11 +80,18 @@ shared/: Zod model, bracket layout, upset factor, Glicko-2, H2H, TO queue deriva
 | **SSBMRank / Melee Stats lists** | ⏸ Phase 2 | Could ship as static reference JSON with attribution. |
 | **Local .slp replays** | ⏸ Phase 3 | slippi-js ingestion if setups record. |
 
-### LuckyStats open questions (log answers here once the API is reachable)
+### LuckyStats open questions (answered Dec 1, from a live response)
 
-1. Does `stream/players` accept up to 10 ids on the free tier? The client tries 10 and drops to 1 on a 403 (remembered for the session). Result: _untested (edge challenge)_
-2. Does it expect start.gg **user** or **player** ids? The client sends user ids first and retries with player ids on a 404. Result: _untested_
-3. What are the exact matchup-block field names for win probability and projected deltas? The first response logs `luckystats matchup block shape (first use)`. Result: _untested_
+1. Batch lookups: `stream/players` accepts multiple ids on our tier (`batchSupported: true`).
+2. Id type: start.gg **user** ids work with `source=startgg`. The player-id retry stays as a fallback.
+3. Matchup block shape: it differs from the published example.
+   - H2H is nested in `matchup.h2h.player1Wins`.
+   - Set win probability is `matchup.winProbability.blended` (best-of aware); per-game is `.game`.
+   - Projected rating changes are in `matchup.estimatedGlickoAfterNextSet.ifPlayer1Wins` / `ifPlayer2Wins`.
+   - `matchup.order` says which user id is player1.
+   - `comparison` has Glicko rank and career sets; `matchupMeta` has streak and days since last meeting.
+
+   A recorded response lives in `server/fixtures/luckystats/matchup-block.json` and is covered by tests.
 
 ### Message to the LuckyStats maintainer
 
@@ -92,7 +99,7 @@ shared/: Zod model, bracket layout, upset factor, Glicko-2, H2H, TO queue deriva
 
 ## UI guide
 
-- **Presets:** **TO Mode** (bracket, set queue, alerts, stream queue, who's waiting, first stream), **Watch Party** (bracket stream and chat, second stream or TNF, live sets, compact bracket, NFL), **Theater** (one big stream with an on-stream matchup overlay), **Projector** (big bracket and up-next for a venue TV, locked layout, 1.55× type). Drag panels by their title bar and resize from the corner. Layouts save per preset in localStorage. **⋯ → Reset this layout** restores a preset's default.
+- **Presets:** **TO Mode** (bracket, set queue, alerts, stream queue, who's waiting, first stream), **Watch Party** (bracket stream and chat, second stream or TNF, live sets, compact bracket, NFL), **Stream Match** (the stream plus a live stats panel for whatever set start.gg has on that stream: H2H with history, LuckyStats rating and projected change for a win or loss, set and per-game win probability, OPK+/DEF+/NEU+/OVR+, streak, and each player's path tonight. It follows the stream automatically, showing "up next on stream" from the stream queue between sets. The panel's dropdown pins it to one stream if you have several), **Theater** (one big stream with an on-stream matchup overlay), **Projector** (big bracket and up-next for a venue TV, locked layout, 1.55× type). Drag panels by their title bar and resize from the corner. Layouts save per preset in localStorage. **⋯ → Reset this layout** restores a preset's default.
 - **Add / remove panels:** every panel has a ✕ in its title bar. **+ Panel** in the header adds any panel back: bracket, set queue, alerts, stream queue, who's waiting, live sets, TNF, a Twitch stream or its chat, or a **Sports scores** board (NFL, college football, NBA, WNBA, men's college hoops, NHL, MLB, MLS, Premier League, Champions League; switch league from the panel's dropdown). Live games from any scores panel also scroll in the bottom ticker. Scores come from ESPN's unofficial public scoreboard, cached 30 s while live.
 - **Share** copies a URL with the tournament, preset, streams, and layout. Friends who open it see your setup.
 - **Bracket:** pick a phase or pool, hover a player to light up their path, and click any set for the Matchup Card. Cyan pulse = in progress, amber dashed = called, magenta tag = on stream, magenta glow + `UPSET ×n` = upset factor, dimmed = final.

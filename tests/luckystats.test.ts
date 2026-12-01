@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Cache } from '../server/lib/cache.js';
-import { LSPriority, LuckyError, LuckyStatsClient, LuckyStatsService, type FetchLike } from '../server/services/luckystats.js';
+import { LSPriority, LuckyError, LuckyStatsClient, LuckyStatsService, parseMatchupBlock, type FetchLike } from '../server/services/luckystats.js';
 
 type Resp = { status: number; headers?: Record<string, string>; body?: unknown };
 
@@ -101,7 +102,7 @@ describe('LuckyStatsService', () => {
         return {
           status: 200,
           headers: quota(40),
-          body: { players: [player('L1', '100', 2100), player('L2', '200', 1900)], matchup: { ok: true, player1Wins: 5, player2Wins: 2 } },
+          body: { players: [player('L1', '100', 2100), player('L2', '200', 1900)], matchup: { ok: true, order: ['100', '200'], h2h: { player1Wins: 5, player2Wins: 2 }, winProbability: { bestOf: 5, blended: { player1: 0.7, player2: 0.3 } } } },
         };
       return { status: 500 };
     });
@@ -158,5 +159,41 @@ describe('LuckyStatsService', () => {
     await svc.warm(players);
     expect(calls.length).toBe(3);
     expect((await svc.cachedPlayer('7'))?.elo).toBe(1800);
+  });
+});
+
+describe('parseMatchupBlock (real response recorded from the live API)', () => {
+  // hotdaniel (player1) vs RoccoChief (player2), 6–0 H2H, Bo5 set win prob ≈ 0.9947
+  const block = JSON.parse(fs.readFileSync('server/fixtures/luckystats/matchup-block.json', 'utf8'));
+
+  it('reads nested H2H, set + game win probability, deltas, RD, streak and recent sets', () => {
+    const m = parseMatchupBlock(block, true);
+    expect([m.aWins, m.bWins, m.totalSets]).toEqual([6, 0, 6]);
+    expect(m.winProbA).toBeCloseTo(0.9947, 3);
+    expect(m.gameWinProbA).toBeCloseTo(0.9155, 3);
+    expect(m.bestOf).toBe(5);
+    expect(m.ifAWins).toEqual({ a: 1.3, b: -1.2 });
+    expect(m.ifBWins).toEqual({ a: -29.4, b: 27 });
+    expect(m.rd).toEqual({ a: 72.6, b: 69.5 });
+    expect(m.streak).toEqual({ leader: 'a', length: 6 });
+    expect(m.daysSinceLast).toBe(11);
+    expect(m.recent[0]).toMatchObject({ winner: 'a', score: '3-0', round: 'Winners Semi-Final' });
+    expect(m.glickoRank).toEqual({ a: 14894, b: 114770 });
+  });
+
+  it('flips everything when LuckyStats player1 is our side b', () => {
+    const m = parseMatchupBlock(block, false);
+    expect([m.aWins, m.bWins]).toEqual([0, 6]);
+    expect(m.winProbA).toBeCloseTo(0.0053, 3);
+    expect(m.ifAWins).toEqual({ a: 27, b: -29.4 });
+    expect(m.streak).toEqual({ leader: 'b', length: 6 });
+    expect(m.recent[0].winner).toBe('b');
+  });
+
+  it('tolerates a missing or empty block', () => {
+    const m = parseMatchupBlock(null, true);
+    expect(m.aWins).toBeNull();
+    expect(m.recent).toEqual([]);
+    expect(m.streak).toBeNull();
   });
 });

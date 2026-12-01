@@ -1,0 +1,171 @@
+{
+ "ok": true,
+ "order": [
+  "1906561",
+  "2426665"
+ ],
+ "labels": {
+  "player1": "hotdaniel",
+  "player2": "RoccoChief"
+ },
+ "h2h": {
+  "player1Wins": 6,
+  "player2Wins": 0,
+  "totalSets": 6,
+  "lastPlayedAt": "2026-11-20T01:22:16.000Z",
+  "firstPlayedAt": "2026-01-30T01:31:53.000Z",
+  "recentSets": [
+   {
+    "id": "12015405",
+    "winner": "player1",
+    "score": "3-0",
+    "tournamentName": "SCONEFEST FALL 2026 #10: IM THANKFUL FOR SCONEFEST",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Winners Semi-Final",
+    "completedAt": "2026-11-20T01:22:16.000Z",
+    "isOnline": false
+   },
+   {
+    "id": "6295785",
+    "winner": "player1",
+    "score": "2-0",
+    "tournamentName": "SCONEFEST SUMMER 2026 #4",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Losers Round 1",
+    "completedAt": "2026-07-17T23:59:29.000Z",
+    "isOnline": false
+   },
+   {
+    "id": "5270612",
+    "winner": "player1",
+    "score": "2-0",
+    "tournamentName": "SCONEFEST SUMMER 2026 #1: HOUSE TOURNAMENT (DM FOR ADDRESS)",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Winners Round 1",
+    "completedAt": "2026-05-07T23:37:31.000Z",
+    "isOnline": false
+   },
+   {
+    "id": "4209706",
+    "winner": "player1",
+    "score": "2-0",
+    "tournamentName": "SCONEFEST SPRING #9",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Losers Round 2",
+    "completedAt": "2026-03-13T00:02:51.000Z",
+    "isOnline": false
+   },
+   {
+    "id": "3496479",
+    "winner": "player1",
+    "score": "2-0",
+    "tournamentName": "SCONEFEST SPRING 2026 #5",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Winners Semi-Final",
+    "completedAt": "2026-02-06T00:37:34.000Z",
+    "isOnline": false
+   },
+   {
+    "id": "3348722",
+    "winner": "player1",
+    "score": "2-0",
+    "tournamentName": "SCONEFEST SPRING #4: LAME CHARACTERS BANNED",
+    "eventName": "Melee Singles",
+    "fullRoundText": "Losers Round 3",
+    "completedAt": "2026-01-30T01:31:53.000Z",
+    "isOnline": false
+   }
+  ]
+ },
+ "winProbability": {
+  "model": "b144d411eef1fc7f965f75a33c00315b12398965f19c5d92631cc725868e0a2e",
+  "bestOf": 5,
+  "game": {
+   "player1": 0.9155077493800107,
+   "player2": 0.08449225061998933
+  },
+  "glickoOnly": {
+   "player1": 0.9947067790100304,
+   "player2": 0.005293220989969649
+  },
+  "blended": {
+   "player1": 0.9947067790100304,
+   "player2": 0.005293220989969649
+  },
+  "note": "Best-of-five set estimate from the shared starting model. glickoOnly and blended are compatibility aliases."
+ },
+ "comparison": {
+  "ratingDifference": 535.725701513167,
+  "higherRatedSide": "player1",
+  "luckyRankDifference": null,
+  "betterLuckyRankSide": null,
+  "careerTotalSets": {
+   "player1": 442,
+   "player2": 330
+  },
+  "glickoRank": {
+   "player1": 14894,
+   "player2": 114770
+  }
+ },
+ "matchupMeta": {
+  "distinctTournaments": 6,
+  "setsOffline": 6,
+  "setsOnline": 0,
+  "avgGameDifferentialPlayer1": 2.1666666666666665,
+  "daysSinceLastMatch": 11,
+  "activeWinStreakFromMostRecentSet": {
+   "leader": "player1",
+   "length": 6
+  },
+  "longestWinStreaks": {
+   "player1": 6,
+   "player2": 0
+  }
+ },
+ "estimatedGlickoAfterNextSet": {
+  "method": "Glicko-2 single-opponent update (backend/glicko_backfill.py)",
+  "tau": 0.5,
+  "note": "Projected ratings if the next set counted toward Glicko with current μ and RD/volatility. Does not apply inactivity decay between tournaments. The UI \"elo\" field is the Glicko μ score.",
+  "ifPlayer1Wins": {
+   "player1": {
+    "ratingBefore": 1758.2,
+    "ratingAfter": 1759.5,
+    "ratingDelta": 1.3,
+    "rdBefore": 72.6,
+    "rdAfter": 73.1,
+    "volatilityBefore": 0.059902,
+    "volatilityAfter": 0.059901
+   },
+   "player2": {
+    "ratingBefore": 1222.5,
+    "ratingAfter": 1221.2,
+    "ratingDelta": -1.2,
+    "rdBefore": 69.5,
+    "rdAfter": 70,
+    "volatilityBefore": 0.059941,
+    "volatilityAfter": 0.05994
+   }
+  },
+  "ifPlayer2Wins": {
+   "player1": {
+    "ratingBefore": 1758.2,
+    "ratingAfter": 1728.8,
+    "ratingDelta": -29.4,
+    "rdBefore": 72.6,
+    "rdAfter": 73.1,
+    "volatilityBefore": 0.059902,
+    "volatilityAfter": 0.059913
+   },
+   "player2": {
+    "ratingBefore": 1222.5,
+    "ratingAfter": 1249.4,
+    "ratingDelta": 27,
+    "rdBefore": 69.5,
+    "rdAfter": 70,
+    "volatilityBefore": 0.059941,
+    "volatilityAfter": 0.059952
+   }
+  }
+ }
+}
