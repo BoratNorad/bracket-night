@@ -23,6 +23,7 @@ Open http://localhost:5173 and click **Try the demo replay**. It replays SconeFe
 | `npm run typecheck` | `tsc --noEmit` across server, shared, and web |
 | `npm run validate:queries` | Validates every start.gg GraphQL document against the live schema (introspection) |
 | `npm run record -- <start.gg url>` | Records a completed tournament as the demo fixture (`server/fixtures/demo.json`) |
+| `npm run probe:luckystats -- [userId,userId]` | One real LuckyStats call from this machine, with a plain-English verdict (blocked / ok / bad key / not found) and the quota headers. On the deployed site: `/api/admin/luckystats/probe?key=<ADMIN_KEY>` tests from Render's IP |
 | `npm run build && npm start` | Production build (Vite → `dist/web`, esbuild → `dist/server`) and start |
 
 ## Deploy to Render

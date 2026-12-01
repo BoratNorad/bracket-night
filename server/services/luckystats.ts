@@ -110,6 +110,68 @@ export const LSRegion = z
   })
   .passthrough();
 
+export interface ProbeResult {
+  ok: boolean;
+  status: number;
+  verdict: string;
+  challenged: boolean;
+  url: string; // without the key
+  quota: { tier: string | null; remainingHour: string | null; limitHour: string | null; remainingDay: string | null; limitDay: string | null; retryAfter: string | null };
+  body: unknown;
+  ms: number;
+}
+
+/**
+ * One raw call to /stream/players, bypassing the client's pause/queue so it can be run by hand
+ * (scripts/probe-luckystats.ts and GET /api/admin/luckystats/probe). Spends one request of quota.
+ */
+export async function probeLuckyStats(key: string, ids: string[], source = 'startgg'): Promise<ProbeResult> {
+  const qs = new URLSearchParams({ ids: ids.join(','), source });
+  const url = `${BASE}/stream/players?${qs}`;
+  const t0 = Date.now();
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': 'BracketNight/1.0 (weekly Melee dashboard)' },
+    signal: AbortSignal.timeout(15000),
+  });
+  const text = await res.text();
+  let body: unknown = text.slice(0, 2000);
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* keep text */
+  }
+  const h = (k: string) => res.headers.get(k);
+  const challenged = h('x-vercel-mitigated') === 'challenge' || (body as { error?: { code?: string } })?.error?.code === 'challenge';
+  const verdict = challenged
+    ? 'BLOCKED: Vercel bot checkpoint in front of the API (not a key or quota problem). Ask LuckyStats to exempt /api/v1.'
+    : res.ok
+      ? 'OK: LuckyStats answered. The dashboard will use it.'
+      : res.status === 401
+        ? 'Key rejected (401). Check LUCKYSTATS_API_KEY.'
+        : res.status === 404
+          ? 'Reached the API, but these ids are not on LuckyStats (404). Try other start.gg user ids.'
+          : res.status === 429
+            ? `Rate limited (429). Retry after ${h('retry-after') ?? '?'} s.`
+            : `Unexpected HTTP ${res.status}.`;
+  return {
+    ok: res.ok,
+    status: res.status,
+    verdict,
+    challenged,
+    url,
+    quota: {
+      tier: h('x-ratelimit-tier'),
+      remainingHour: h('x-ratelimit-remaining-hour'),
+      limitHour: h('x-ratelimit-limit-hour'),
+      remainingDay: h('x-ratelimit-remaining-day'),
+      limitDay: h('x-ratelimit-limit-day'),
+      retryAfter: h('retry-after'),
+    },
+    body,
+    ms: Date.now() - t0,
+  };
+}
+
 export class LuckyError extends Error {
   constructor(
     message: string,

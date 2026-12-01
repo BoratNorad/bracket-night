@@ -8,7 +8,8 @@
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
     "validate:queries": "tsx scripts/validate-queries.ts",
-    "record": "tsx scripts/record-demo.ts"
+    "record": "tsx scripts/record-demo.ts",
+    "probe:luckystats": "tsx scripts/probe-luckystats.ts"
   },
   "type": "module",
   "private": true,

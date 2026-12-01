@@ -17,7 +17,7 @@ import { HubRegistry, type TournamentHub } from './hub/TournamentHub.js';
 import { LiveSource } from './hub/sources.js';
 import { DemoSource, type DemoFixture } from './demo/DemoSource.js';
 import { StartggStats } from './services/startggStats.js';
-import { LuckyStatsClient, LuckyStatsService } from './services/luckystats.js';
+import { LuckyStatsClient, LuckyStatsService, probeLuckyStats } from './services/luckystats.js';
 import { TwitchService } from './services/twitch.js';
 import { NflService } from './services/nfl.js';
 import { MatchupService } from './services/matchup.js';
@@ -256,6 +256,33 @@ app.post<{ Querystring: { t?: string; event?: string } }>('/api/admin/luckystats
   if (config.luckyRegion) void lucky.regionPR(config.luckyRegion);
   return { started: true, total: players.length };
 });
+
+// Manual LuckyStats check from this server's IP. Spends one request of quota.
+// Browser-friendly: /api/admin/luckystats/probe?key=<ADMIN_KEY>&ids=<startgg user id>,<startgg user id>
+app.get<{ Querystring: { key?: string; ids?: string; source?: string } }>(
+  '/api/admin/luckystats/probe',
+  { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } },
+  async (req, reply) => {
+    if (config.adminKey && req.query.key !== config.adminKey && req.headers['x-admin-key'] !== config.adminKey)
+      return reply.code(401).send({ error: 'Add ?key=<ADMIN_KEY> to the URL' });
+    if (!config.luckyKey) return { ok: false, verdict: 'LUCKYSTATS_API_KEY is not set on this server.' };
+    const ids = (req.query.ids ?? '1906561,985473')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[A-Za-z0-9_-]{1,40}$/.test(s))
+      .slice(0, 10);
+    if (!ids.length) return reply.code(400).send({ error: 'ids must be comma-separated start.gg user ids' });
+    const source = ['startgg', 'parrygg', 'luckystats'].includes(req.query.source ?? '') ? req.query.source! : 'startgg';
+    const result = await probeLuckyStats(config.luckyKey, ids, source);
+    // A successful probe un-sticks the client so the dashboard starts using LuckyStats right away.
+    if (result.ok) {
+      luckyClient.status.state = 'ok';
+      luckyClient.status.pausedUntil = null;
+      luckyClient.status.lastError = null;
+    }
+    return result;
+  },
+);
 
 app.post<{ Querystring: { t?: string; event?: string } }>('/api/admin/refresh', limited, async (req, reply) => {
   if (!requireAdmin(req, reply)) return reply;
