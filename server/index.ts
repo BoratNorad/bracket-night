@@ -20,6 +20,7 @@ import { StartggStats } from './services/startggStats.js';
 import { LuckyStatsClient, LuckyStatsService, probeLuckyStats } from './services/luckystats.js';
 import { TwitchService } from './services/twitch.js';
 import { NflService } from './services/nfl.js';
+import { isLeague, LEAGUES, ScoresService } from './services/scores.js';
 import { MatchupService } from './services/matchup.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,7 @@ const luckyClient = new LuckyStatsClient(config.luckyKey, cache);
 const lucky = new LuckyStatsService(luckyClient, cache, config.luckyIncludeOnline);
 const twitch = new TwitchService(config.twitchClientId, config.twitchClientSecret);
 const nfl = new NflService();
+const scores = new ScoresService();
 const matchups = new MatchupService(sggStats, lucky);
 
 const fixturePath = findUp('server/fixtures/demo.json') ?? findUp('fixtures/demo.json');
@@ -231,12 +233,21 @@ app.get('/api/nfl', limited, async () => {
   return { enabled: true, game: await nfl.current(), error: nfl.lastError };
 });
 
+app.get('/api/scores/leagues', async () => Object.entries(LEAGUES).map(([id, l]) => ({ id, label: l.label })));
+
+app.get<{ Querystring: { league?: string } }>('/api/scores', limited, async (req, reply) => {
+  const league = (req.query.league ?? '').toLowerCase();
+  if (!isLeague(league)) return reply.code(400).send({ error: 'Unknown league' });
+  return scores.board(league);
+});
+
 app.get('/api/admin/status', limited, async () => ({
   startgg: { enabled: sgg.enabled, ...sgg.stats, queue: sgg.bucket.pending, tokens: Math.floor(sgg.bucket.available()) },
   luckystats: { ...luckyClient.status, regionSlug: config.luckyRegion || null },
   redis: cache.status(),
   twitch: { enabled: twitch.enabled, lastError: twitch.lastError },
   nfl: { enabled: config.nflEnabled, lastError: nfl.lastError },
+  scores: { lastError: scores.lastError },
   hubs: hubs.all().map((h) => ({
     key: h.key,
     kind: h.source.kind,

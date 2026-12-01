@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, createContext, useContext, type ReactNode } from 'react';
 import type { EntrantView, Provenance } from '../../../shared/model';
 import { useStore } from '../lib/store';
 
@@ -25,6 +25,9 @@ export class ErrorBoundary extends Component<{ name: string; children: ReactNode
   }
 }
 
+/** Provided by the dashboard grid: removes this panel from the layout. */
+export const PanelClose = createContext<(() => void) | null>(null);
+
 export function Panel({
   title,
   accent = 'cyan',
@@ -42,14 +45,20 @@ export function Panel({
   bodyClass?: string;
   bare?: boolean;
 }) {
+  const close = useContext(PanelClose);
   const bar = { cyan: 'bg-cyan', magenta: 'bg-magenta', lime: 'bg-lime', amber: 'bg-amber', violet: 'bg-violet' }[accent];
   return (
     <section className="glass relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
       <header className="drag-handle flex shrink-0 cursor-grab items-center gap-2 border-b border-line px-3 py-1.5 active:cursor-grabbing">
         <span className={`h-3 w-1 rounded-full ${bar}`} />
         <h2 className="panel-title truncate text-[0.72rem] font-semibold text-mist">{title}</h2>
-        <div className="ml-auto flex items-center gap-1.5" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="no-drag ml-auto flex items-center gap-1.5" onMouseDown={(e) => e.stopPropagation()}>
           {right}
+          {close && (
+            <IconBtn title="Remove panel" onClick={close}>
+              ✕
+            </IconBtn>
+          )}
         </div>
       </header>
       <div className={`relative min-h-0 flex-1 ${bare ? '' : 'overflow-auto'} ${bodyClass}`}>

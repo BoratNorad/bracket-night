@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import type { CharacterInfo, EntrantView, FeedItem, Patch, SetView, Snapshot, SourceStatus } from '../../../shared/model';
 import { load, save } from './storage';
-import type { PresetId, StreamSpec } from './layout';
+import { loadLayout, presetLayout, reconcile, saveLayout, withPanel, type GridItem, type PresetId, type StreamSpec } from './layout';
 
 export type Conn = 'idle' | 'connecting' | 'live' | 'reconnecting' | 'error';
 
@@ -40,6 +40,7 @@ interface State {
   focus: string | null; // audio-focused channel
   settings: Settings;
   prByEntrant: Record<string, number>;
+  layout: GridItem[]; // panels for the current preset
 
   setConfig(c: AppConfig): void;
   setCharacters(list: CharacterInfo[], overrides: Record<string, string>): void;
@@ -60,11 +61,25 @@ interface State {
   soloAudio(channel: string | null): void;
   updateSettings(p: Partial<Settings>): void;
   setPR(m: Record<string, number>): void;
+  setLayout(items: GridItem[]): void;
+  addPanel(id: string): void;
+  removePanel(id: string): void;
+  replacePanel(oldId: string, newId: string): void;
 }
 
 // Stable fallbacks: zustand selectors must not return fresh objects each call (infinite re-render).
 export const EMPTY_FEED: FeedItem[] = [];
 export const EMPTY_ENTRANTS: Record<string, EntrantView> = {};
+
+/** Persist streams and add/remove their stream/chat panels in the current layout. */
+function withStreams(st: { preset: PresetId; layout: GridItem[]; streams: StreamSpec[] }, streams: StreamSpec[]): { layout: GridItem[] } {
+  persistStreams(streams);
+  // Untouched preset layout → regenerate it so new streams land in the designed spots.
+  const pristine = JSON.stringify(st.layout) === JSON.stringify(reconcile(presetLayout(st.preset, st.streams), st.streams));
+  const layout = pristine ? reconcile(presetLayout(st.preset, streams), streams) : reconcile(st.layout, streams);
+  saveLayout(st.preset, layout);
+  return { layout };
+}
 
 const persistStreams =(s: StreamSpec[]) => save('bn:streams', s);
 
@@ -86,6 +101,7 @@ export const useStore = create<State>((set, get) => ({
   focus: null,
   settings: { staleMin: 20, crt: false, showElo: true, ...load<Partial<Settings>>('bn:settings', {}) },
   prByEntrant: {},
+  layout: loadLayout(load<PresetId>('bn:preset', 'to'), load<StreamSpec[]>('bn:streams', [])),
 
   setConfig: (config) => set({ config }),
   setCharacters: (list, overrides) => set({ characters: Object.fromEntries(list.map((c) => [c.id, c])), iconOverrides: overrides }),
@@ -126,28 +142,24 @@ export const useStore = create<State>((set, get) => ({
   openMatchup: (matchupSet) => set({ matchupSet }),
   setPreset: (preset) => {
     save('bn:preset', preset);
-    set({ preset });
+    set({ preset, layout: loadLayout(preset, get().streams) });
   },
   addStream: (channel, chat = false) => {
     const ch = normalizeChannel(channel);
     if (!ch || get().streams.some((s) => s.channel === ch)) return;
     const streams = [...get().streams, { channel: ch, chat, volume: 0.5, muted: true }].slice(0, 8);
-    persistStreams(streams);
-    set({ streams });
+    set({ streams, ...withStreams(get(), streams) });
   },
   removeStream: (channel) => {
     const streams = get().streams.filter((s) => s.channel !== channel);
-    persistStreams(streams);
-    set({ streams, focus: get().focus === channel ? null : get().focus });
+    set({ streams, focus: get().focus === channel ? null : get().focus, ...withStreams(get(), streams) });
   },
   updateStream: (channel, patch) => {
     const streams = get().streams.map((s) => (s.channel === channel ? { ...s, ...patch } : s));
-    persistStreams(streams);
-    set({ streams });
+    set({ streams, ...withStreams(get(), streams) });
   },
   setStreams: (streams) => {
-    persistStreams(streams);
-    set({ streams });
+    set({ streams, ...withStreams(get(), streams) });
   },
   soloAudio: (channel) => {
     const streams = get().streams.map((s) => ({ ...s, muted: channel ? s.channel !== channel : s.muted }));
@@ -160,6 +172,26 @@ export const useStore = create<State>((set, get) => ({
     set({ settings });
   },
   setPR: (prByEntrant) => set({ prByEntrant }),
+  setLayout: (items) => {
+    const cur = get().layout;
+    if (cur.length === items.length && JSON.stringify(cur) === JSON.stringify(items)) return;
+    saveLayout(get().preset, items);
+    set({ layout: items });
+  },
+  addPanel: (id) => {
+    if (id.startsWith('stream:')) return get().addStream(id.slice(7));
+    if (id.startsWith('chat:')) return get().updateStream(id.slice(5), { chat: true });
+    get().setLayout(withPanel(get().layout, id));
+  },
+  removePanel: (id) => {
+    if (id.startsWith('stream:')) return get().removeStream(id.slice(7));
+    if (id.startsWith('chat:')) return get().updateStream(id.slice(5), { chat: false });
+    get().setLayout(get().layout.filter((it) => it.i !== id));
+  },
+  replacePanel: (oldId, newId) => {
+    if (get().layout.some((it) => it.i === newId)) return get().removePanel(oldId);
+    get().setLayout(get().layout.map((it) => (it.i === oldId ? { ...it, i: newId } : it)));
+  },
 }));
 
 /** Accepts "name", "twitch.tv/name", or a full URL. */

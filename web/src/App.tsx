@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import { motion } from 'framer-motion';
 import { useMediaQuery, useTournamentStream } from './lib/hooks';
-import { COLS, decodeShare, loadLayout, presetLayout, reconcile, ROW_H, saveLayout } from './lib/layout';
+import { COLS, decodeShare, reconcile, ROW_H } from './lib/layout';
 import { useStore, type AppConfig } from './lib/store';
 import { Header, Logo, TournamentInput } from './components/Header';
 import { MatchupCard } from './components/MatchupCard';
 import { Ticker } from './components/Ticker';
 import { AdminDrawer } from './components/AdminDrawer';
-import { ErrorBoundary } from './components/ui';
+import { ErrorBoundary, PanelClose } from './components/ui';
+import { ScoresPanel } from './panels/Scores';
 import { BracketPanel } from './panels/Bracket';
 import { AlertsPanel, LiveSetsPanel, QueuePanel, StreamQueuePanel, WaitingPanel } from './panels/ToPanels';
 import { ChatPanel, NflPanel, StreamPanel, TwitchStatusPoller } from './panels/Streams';
@@ -102,34 +103,18 @@ export default function App() {
 
 function Dashboard({ sharedLayout, onConsumeShared, layoutRef }: { sharedLayout: Item[] | null; onConsumeShared: () => void; layoutRef: React.MutableRefObject<Item[]> }) {
   const preset = useStore((s) => s.preset);
-  const streams = useStore((s) => s.streams);
+  const items = useStore((s) => s.layout);
+  const setLayout = useStore((s) => s.setLayout);
   const mobile = useMediaQuery('(max-width: 767px)');
   const { width, containerRef, mounted } = useContainerWidth();
-  const [items, setItems] = useState<Item[]>(() => loadLayout(preset, streams));
-  const streamKey = streams.map((s) => `${s.channel}${s.chat ? '+c' : ''}`).join(',');
-
-  // Preset switch → load that preset's saved layout.
-  useEffect(() => {
-    setItems(loadLayout(preset, useStore.getState().streams));
-  }, [preset]);
 
   // Shared link → adopt its layout once.
   useEffect(() => {
     if (sharedLayout) {
-      setItems(reconcile(sharedLayout, useStore.getState().streams));
+      setLayout(reconcile(sharedLayout, useStore.getState().streams));
       onConsumeShared();
     }
-  }, [sharedLayout, onConsumeShared]);
-
-  // Streams added/removed → add/remove their panels.
-  useEffect(() => {
-    setItems((cur) => {
-      // With no saved layout yet, regenerate the preset so new streams land in the designed spot.
-      const fresh = cur.length === 0 ? presetLayout(preset, streams) : cur;
-      return reconcile(fresh, streams);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamKey]);
+  }, [sharedLayout, onConsumeShared, setLayout]);
 
   layoutRef.current = items;
   const editable = preset !== 'projector';
@@ -138,18 +123,15 @@ function Dashboard({ sharedLayout, onConsumeShared, layoutRef }: { sharedLayout:
 
   return (
     <div ref={containerRef as React.RefObject<HTMLDivElement>} className="min-h-full p-1.5">
+      {items.length === 0 && <EmptyGrid />}
       {mounted && (
         <ReactGridLayout
           width={width}
           layout={items as Layout}
           gridConfig={{ cols: COLS, rowHeight: ROW_H, margin: [10, 10], containerPadding: [6, 6] }}
-          dragConfig={{ enabled: editable, handle: '.drag-handle' }}
+          dragConfig={{ enabled: editable, handle: '.drag-handle', cancel: '.no-drag' }}
           resizeConfig={{ enabled: editable }}
-          onLayoutChange={(l) => {
-            const next = l.map(({ i, x, y, w, h, minW, minH }) => ({ i, x, y, w, h, minW, minH }));
-            setItems(next);
-            saveLayout(preset, next);
-          }}
+          onLayoutChange={(l) => setLayout(l.map(({ i, x, y, w, h, minW, minH }) => ({ i, x, y, w, h, minW, minH })))}
         >
           {items.map((it) => (
             <div key={it.i}>
@@ -162,8 +144,18 @@ function Dashboard({ sharedLayout, onConsumeShared, layoutRef }: { sharedLayout:
   );
 }
 
+function EmptyGrid() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 py-24 text-center text-sm text-fog">
+      <span className="chip bg-cyan/15 text-cyan">Empty dashboard</span>
+      Use <b className="text-mist">+ Panel</b> in the header to add the bracket, queue, streams, or scores.
+    </div>
+  );
+}
+
 export function PanelFor({ id }: { id: string }) {
   const preset = useStore((s) => s.preset);
+  const removePanel = useStore((s) => s.removePanel);
   const big = preset === 'projector';
   const content = (() => {
     if (id === 'bracket') return <BracketPanel compact={preset === 'watch'} />;
@@ -173,11 +165,18 @@ export function PanelFor({ id }: { id: string }) {
     if (id === 'waiting') return <WaitingPanel />;
     if (id === 'live') return <LiveSetsPanel />;
     if (id === 'nfl') return <NflPanel />;
+    if (id.startsWith('scores:')) return <ScoresPanel panelId={id} league={id.slice(7)} />;
     if (id.startsWith('stream:')) return <StreamPanel channel={id.slice(7)} overlay={preset === 'theater'} />;
     if (id.startsWith('chat:')) return <ChatPanel channel={id.slice(5)} />;
     return null;
   })();
-  return <ErrorBoundary name={id}>{content}</ErrorBoundary>;
+  // Stream and chat panels have their own ✕ (remove stream / hide chat); everything else gets a generic one.
+  const own = id.startsWith('stream:') || id.startsWith('chat:');
+  return (
+    <PanelClose.Provider value={own ? null : () => removePanel(id)}>
+      <ErrorBoundary name={id}>{content}</ErrorBoundary>
+    </PanelClose.Provider>
+  );
 }
 
 /** Phone layout: no grid, no auto-embeds (Twitch needs ≥400px). */

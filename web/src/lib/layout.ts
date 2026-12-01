@@ -22,6 +22,47 @@ export const COLS = 12;
 export const ROW_H = 32;
 
 type Item = { i: string; x: number; y: number; w: number; h: number; minW?: number; minH?: number };
+export type GridItem = Item;
+
+// ---- Panel catalog (the "+ Panel" menu) ----
+export const SCORE_LEAGUES: { id: string; label: string }[] = [
+  { id: 'nfl', label: 'NFL' },
+  { id: 'ncaaf', label: 'College Football' },
+  { id: 'nba', label: 'NBA' },
+  { id: 'wnba', label: 'WNBA' },
+  { id: 'ncaam', label: "Men's College Hoops" },
+  { id: 'nhl', label: 'NHL' },
+  { id: 'mlb', label: 'MLB' },
+  { id: 'mls', label: 'MLS' },
+  { id: 'epl', label: 'Premier League' },
+  { id: 'ucl', label: 'Champions League' },
+];
+
+export const PANEL_CATALOG: { id: string; label: string; hint: string; w: number; h: number; minW: number; minH: number }[] = [
+  { id: 'bracket', label: 'Bracket', hint: 'Live SVG bracket', w: 8, h: 16, minW: 3, minH: 5 },
+  { id: 'queue', label: 'Set queue', hint: 'In progress, up next, on deck', w: 4, h: 11, minW: 3, minH: 6 },
+  { id: 'alerts', label: 'Alerts', hint: 'Stale sets and source problems', w: 4, h: 6, minW: 3, minH: 4 },
+  { id: 'streamq', label: 'Stream queue', hint: "start.gg's stream queue", w: 4, h: 7, minW: 3, minH: 4 },
+  { id: 'waiting', label: "Who's waiting on whom", hint: 'Blocked bracket paths', w: 4, h: 7, minW: 3, minH: 4 },
+  { id: 'live', label: 'Live sets', hint: 'Compact live sets + recent results', w: 6, h: 6, minW: 3, minH: 4 },
+  { id: 'nfl', label: 'Thursday Night Football', hint: 'TNF score + win probability', w: 3, h: 4, minW: 2, minH: 3 },
+];
+
+export function panelSize(id: string): { w: number; h: number; minW: number; minH: number } {
+  const base = PANEL_CATALOG.find((p) => p.id === id);
+  if (base) return base;
+  if (id.startsWith('scores:')) return { w: 4, h: 9, minW: 3, minH: 4 };
+  if (id.startsWith('chat:')) return { w: 3, h: 12, minW: 2, minH: 6 };
+  return { w: 6, h: 12, minW: 3, minH: 6 };
+}
+
+/** Append a panel at the bottom of the grid (react-grid-layout compacts it upward). */
+export function withPanel(items: Item[], id: string): Item[] {
+  if (items.some((it) => it.i === id)) return items;
+  const s = panelSize(id);
+  const bottom = items.reduce((m, it) => Math.max(m, it.y + it.h), 0);
+  return [...items, { i: id, x: 0, y: bottom, ...s }];
+}
 
 const streamItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `stream:${ch}`, x, y, w, h, minW: 3, minH: 6 });
 const chatItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `chat:${ch}`, x, y, w, h, minW: 2, minH: 6 });

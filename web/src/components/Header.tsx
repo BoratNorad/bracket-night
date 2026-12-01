@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { parseTournamentSlug } from '../../../shared/model';
-import { encodeShare, PRESETS, resetLayout, type PresetId } from '../lib/layout';
+import { encodeShare, PANEL_CATALOG, presetLayout, PRESETS, reconcile, SCORE_LEAGUES, type PresetId } from '../lib/layout';
 import { normalizeChannel, useStore } from '../lib/store';
 import { PRIME_VIDEO_CHANNEL } from '../lib/twitch';
 import { QuotaGauge } from './AdminDrawer';
@@ -66,7 +66,7 @@ export function Header({ onAdmin, layoutForShare }: { onAdmin: () => void; layou
   const settings = useStore((s) => s.settings);
   const updateSettings = useStore((s) => s.updateSettings);
   const setSlug = useStore((s) => s.setSlug);
-  const [menu, setMenu] = useState<null | 'stream' | 'event' | 'more'>(null);
+  const [menu, setMenu] = useState<null | 'stream' | 'event' | 'more' | 'panel'>(null);
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
@@ -129,6 +129,14 @@ export function Header({ onAdmin, layoutForShare }: { onAdmin: () => void; layou
       <div className="flex items-center gap-1.5">
         {preset === 'to' && <QuotaGauge />}
         <div className="relative">
+          <HdrBtn onClick={() => setMenu(menu === 'panel' ? null : 'panel')} active={menu === 'panel'} title="Add a panel to this dashboard">
+            + Panel
+          </HdrBtn>
+          <Popover open={menu === 'panel'} onClose={() => setMenu(null)} align="right">
+            <AddPanel onDone={() => setMenu(null)} onStream={() => setMenu('stream')} />
+          </Popover>
+        </div>
+        <div className="relative">
           <HdrBtn onClick={() => setMenu(menu === 'stream' ? null : 'stream')} active={menu === 'stream'}>
             + Stream
           </HdrBtn>
@@ -147,7 +155,7 @@ export function Header({ onAdmin, layoutForShare }: { onAdmin: () => void; layou
                 CRT scanlines
                 <input type="checkbox" checked={settings.crt} onChange={(e) => updateSettings({ crt: e.target.checked })} className="accent-cyan" />
               </label>
-              <button className="w-full rounded-md px-2 py-1.5 text-left hover:bg-ink-700/50" onClick={() => (resetLayout(preset), location.reload())}>
+              <button className="w-full rounded-md px-2 py-1.5 text-left hover:bg-ink-700/50" onClick={() => (useStore.getState().setLayout(reconcile(presetLayout(preset, streams), streams)), setMenu(null))}>
                 Reset this layout
               </button>
               <button className="w-full rounded-md px-2 py-1.5 text-left hover:bg-ink-700/50" onClick={() => (onAdmin(), setMenu(null))}>
@@ -200,12 +208,70 @@ function Popover({ open, onClose, children, align = 'left' }: { open: boolean; o
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.14 }}
-          className={`glass absolute top-full z-50 mt-2 rounded-xl ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute top-full z-50 mt-2 rounded-xl border border-line bg-ink-850 shadow-2xl shadow-black/60 ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           {children}
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+function AddPanel({ onDone, onStream }: { onDone: () => void; onStream: () => void }) {
+  const layout = useStore((s) => s.layout);
+  const streams = useStore((s) => s.streams);
+  const addPanel = useStore((s) => s.addPanel);
+  const have = new Set(layout.map((it) => it.i));
+  const add = (id: string) => {
+    addPanel(id);
+    onDone();
+  };
+  const chatless = streams.filter((s) => !s.chat);
+  return (
+    <div className="max-h-[70vh] w-[min(92vw,20rem)] overflow-auto p-2 text-sm">
+      <MenuHead>Tournament</MenuHead>
+      {PANEL_CATALOG.map((p) => (
+        <MenuItem key={p.id} label={p.label} hint={p.hint} done={have.has(p.id)} onClick={() => add(p.id)} />
+      ))}
+      <MenuHead>Streams</MenuHead>
+      <MenuItem label="Twitch stream…" hint="Any channel, with optional chat" onClick={onStream} />
+      {chatless.map((s) => (
+        <MenuItem key={s.channel} label={`${s.channel} chat`} hint="Show chat for this stream" onClick={() => add(`chat:${s.channel}`)} />
+      ))}
+      <MenuHead>Sports scores</MenuHead>
+      <div className="grid grid-cols-2 gap-1">
+        {SCORE_LEAGUES.map((l) => {
+          const done = have.has(`scores:${l.id}`);
+          return (
+            <button
+              key={l.id}
+              disabled={done}
+              onClick={() => add(`scores:${l.id}`)}
+              className="truncate rounded-md border border-line px-2 py-1 text-left text-xs text-mist hover:border-amber/60 hover:text-amber disabled:opacity-40"
+            >
+              {done ? '✓ ' : ''}
+              {l.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MenuHead({ children }: { children: React.ReactNode }) {
+  return <div className="panel-title mb-1 mt-2 px-2 text-[0.6rem] text-fog first:mt-0">{children}</div>;
+}
+
+function MenuItem({ label, hint, done = false, onClick }: { label: string; hint: string; done?: boolean; onClick: () => void }) {
+  return (
+    <button disabled={done} onClick={onClick} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-ink-700/50 disabled:opacity-40 disabled:hover:bg-transparent">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-snow">{label}</span>
+        <span className="block truncate text-[0.68rem] text-fog">{hint}</span>
+      </span>
+      {done && <span className="text-[0.65rem] text-lime">on board</span>}
+    </button>
   );
 }
 
