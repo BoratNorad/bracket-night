@@ -1,4 +1,5 @@
 // Loads Twitch's official interactive player script once (https://dev.twitch.tv/docs/embed/video-and-clips).
+import { canEmbedOn, cleanParents } from '../../../shared/twitchParent';
 
 export interface TwitchPlayer {
   setVolume(v: number): void;
@@ -49,8 +50,11 @@ export function loadTwitch(): Promise<TwitchNS> {
 
 /** Every hostname Twitch must allow as `parent`: configured public hosts + this page + localhost. */
 export function twitchParents(configured: string[] | undefined): string[] {
-  return [...new Set([...(configured ?? []), window.location.hostname, 'localhost'])].filter(Boolean);
+  return cleanParents([...(configured ?? []), window.location.hostname, 'localhost']);
 }
+
+/** Twitch refuses IP-address hosts and non-https pages (except localhost). */
+export const pageCanEmbed = () => canEmbedOn(window.location.hostname, window.location.protocol);
 
 export function chatUrl(channel: string, parents: string[]): string {
   const qs = parents.map((p) => `parent=${encodeURIComponent(p)}`).join('&');

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { cleanParents } from '../shared/twitchParent.js';
 
 const list = (v: string | undefined) =>
   (v ?? '')
@@ -14,7 +15,7 @@ export const config = {
   luckyKey: process.env.LUCKYSTATS_API_KEY ?? '',
   luckyRegion: process.env.LUCKYSTATS_REGION_SLUG ?? '',
   luckyIncludeOnline: process.env.LUCKYSTATS_INCLUDE_ONLINE === 'true',
-  publicHostnames: [...new Set([...list(process.env.PUBLIC_HOSTNAMES), 'localhost', '127.0.0.1'])],
+  publicHostnames: cleanParents([...list(process.env.PUBLIC_HOSTNAMES), 'localhost']),
   redisUrl: process.env.REDIS_URL || undefined,
   adminKey: process.env.ADMIN_KEY ?? '',
   anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',

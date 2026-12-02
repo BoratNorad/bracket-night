@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { MatchupView } from '../../../shared/model';
-import { chatUrl, loadTwitch, PRIME_VIDEO_CHANNEL, twitchParents, type TwitchPlayer } from '../lib/twitch';
+import { chatUrl, loadTwitch, pageCanEmbed, PRIME_VIDEO_CHANNEL, twitchParents, type TwitchPlayer } from '../lib/twitch';
 import { usePoll } from '../lib/hooks';
 import { useStore } from '../lib/store';
 import { CharIcon, IconBtn, Panel, Tag } from '../components/ui';
@@ -26,7 +26,7 @@ export function TwitchStatusPoller() {
   return null;
 }
 
-type PlayerState = 'loading' | 'ready' | 'offline' | 'blocked';
+type PlayerState = 'loading' | 'ready' | 'offline' | 'blocked' | 'badhost';
 
 export function StreamPanel({ channel, overlay = false }: { channel: string; overlay?: boolean }) {
   const spec = useStore((s) => s.streams.find((x) => x.channel === channel));
@@ -44,6 +44,7 @@ export function StreamPanel({ channel, overlay = false }: { channel: string; ove
 
   useEffect(() => {
     if (!host.current) return;
+    if (!pageCanEmbed()) return setState('badhost');
     let cancelled = false;
     setState('loading');
     const el = host.current;
@@ -153,6 +154,14 @@ export function StreamPanel({ channel, overlay = false }: { channel: string; ove
             onRetry={() => setAttempt((a) => a + 1)}
           />
         )}
+        {state === 'badhost' && (
+          <FallbackCard
+            channel={channel}
+            title="Twitch won't embed on this address"
+            body={`Twitch only embeds on a domain name over https (or localhost). This page is ${window.location.protocol}//${window.location.host}. Open the site by its domain, e.g. your onrender.com URL, or http://localhost:5173 on this machine.`}
+            onRetry={() => setAttempt((a) => a + 1)}
+          />
+        )}
         {state === 'offline' && (
           <div className="pointer-events-none absolute left-2 top-2">
             <span className="chip bg-ink-800 text-fog">Offline</span>
@@ -242,12 +251,16 @@ export function ChatPanel({ channel }: { channel: string }) {
         </IconBtn>
       }
     >
+      {!pageCanEmbed() ? (
+        <div className="p-3 text-xs text-fog">Twitch chat only embeds on a domain name over https (or localhost).</div>
+      ) : (
       <iframe
         title={`${channel} chat`}
         src={src}
         className="h-full w-full border-0 bg-ink-950"
         sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"
       />
+      )}
     </Panel>
   );
 }
