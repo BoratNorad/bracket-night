@@ -246,6 +246,17 @@ app.get<{ Querystring: { league?: string } }>('/api/scores', limited, async (req
 
 app.get('/api/scores/tonight', limited, async () => ({ boards: await scores.all() }));
 
+app.get<{ Querystring: { league?: string; id?: string } }>('/api/scores/game', limited, async (req, reply) => {
+  const league = (req.query.league ?? '').toLowerCase();
+  const id = req.query.id ?? '';
+  if (!isLeague(league) || !/^\d{1,15}$/.test(id)) return reply.code(400).send({ error: 'Need league and numeric game id' });
+  try {
+    return await scores.game(league, id);
+  } catch (e) {
+    return reply.code(502).send({ error: `Gamecast unavailable: ${(e as Error).message}` });
+  }
+});
+
 // Weather / traffic / transit around a US ZIP code.
 const localRoute = (fn: (zip: string) => Promise<unknown>) => async (req: FastifyRequest<{ Querystring: { zip?: string } }>, reply: FastifyReply) => {
   const zip = (req.query.zip ?? '').trim();
@@ -260,6 +271,23 @@ const localRoute = (fn: (zip: string) => Promise<unknown>) => async (req: Fastif
 app.get('/api/local/weather', limited, localRoute((z) => local.weather(z)));
 app.get('/api/local/traffic', limited, localRoute((z) => local.traffic(z)));
 app.get('/api/local/transit', limited, localRoute((z) => local.transit(z)));
+
+// Traffic-flow map tiles (TomTom), proxied so the API key never reaches the browser.
+app.get<{ Params: { z: string; x: string; y: string } }>(
+  '/api/tiles/traffic/:z/:x/:y.png',
+  { config: { rateLimit: { max: 900, timeWindow: '1 minute' } } },
+  async (req, reply) => {
+    const [z, x, y] = [req.params.z, req.params.x, req.params.y].map(Number);
+    if (![z, x, y].every(Number.isInteger) || z < 3 || z > 18 || x < 0 || y < 0 || x >= 2 ** z || y >= 2 ** z) return reply.code(400).send({ error: 'Bad tile' });
+    try {
+      const t = await local.trafficTile(z, x, y);
+      return reply.header('Content-Type', t.type).header('Cache-Control', 'public, max-age=120').send(t.body);
+    } catch (e) {
+      const err = e as Error & { statusCode?: number };
+      return reply.code(err.statusCode ?? 502).send({ error: err.message });
+    }
+  },
+);
 
 app.get('/api/admin/status', limited, async () => ({
   startgg: { enabled: sgg.enabled, ...sgg.stats, queue: sgg.bucket.pending, tokens: Math.floor(sgg.bucket.available()) },

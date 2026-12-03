@@ -210,3 +210,40 @@ a:focus-visible {
 .grid-busy iframe {
   pointer-events: none;
 }
+
+/* Leaflet mini maps: match the dark glass theme. */
+.minimap {
+  background: #0a0f1c;
+  font-family: var(--font-body);
+}
+.minimap .leaflet-control-attribution {
+  background: rgba(4, 6, 13, 0.6);
+  color: var(--color-fog);
+  font-size: 0.55rem;
+  line-height: 1.2;
+}
+.minimap .leaflet-control-attribution a {
+  color: var(--color-mist);
+}
+.minimap .leaflet-bar a {
+  background: rgba(4, 6, 13, 0.8);
+  color: var(--color-mist);
+  border-color: var(--color-line);
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+}
+.minimap .leaflet-tooltip {
+  background: rgba(4, 6, 13, 0.92);
+  color: var(--color-snow);
+  border: 1px solid var(--color-line);
+  font-size: 0.7rem;
+  max-width: 16rem;
+  white-space: normal;
+}
+.minimap .leaflet-tooltip-top::before,
+.minimap .leaflet-tooltip-bottom::before,
+.minimap .leaflet-tooltip-left::before,
+.minimap .leaflet-tooltip-right::before {
+  display: none;
+}

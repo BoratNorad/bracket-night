@@ -12,6 +12,15 @@ export interface ScoreTeam {
   logo: string | null;
   winner: boolean;
   record: string | null;
+  color?: string | null;
+}
+export interface FootballSituation {
+  possession: string | null;
+  downDistance: string | null;
+  ballOn: number | null;
+  toGo: number | null;
+  redZone: boolean;
+  lastPlay: string | null;
 }
 export interface ScoreGame {
   id: string;
@@ -21,6 +30,7 @@ export interface ScoreGame {
   home: ScoreTeam;
   away: ScoreTeam;
   broadcast: string | null;
+  situation?: FootballSituation | null;
 }
 export interface Scoreboard {
   league: string;

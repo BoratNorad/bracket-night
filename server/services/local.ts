@@ -31,6 +31,7 @@ export interface TrafficIncident {
   to: string | null;
   delayMin: number | null;
   lengthKm: number | null;
+  at: [number, number] | null; // [lat, lon] of the incident's start, for the map
 }
 export interface Traffic {
   place: Place;
@@ -50,8 +51,17 @@ export interface TransitAlert {
   severity: string | null;
   url: string | null;
 }
+export interface TransitLine {
+  id: string;
+  name: string;
+  color: string;
+  type: number; // GTFS route_type: 0 tram, 1 subway, 2 rail, 3 bus, 4 ferry…
+  alert: boolean;
+  coords: [number, number][][]; // [lat, lon] polylines, simplified
+}
 export interface Transit {
   place: Place;
+  lines: TransitLine[];
   agencies: { name: string; routes: number }[];
   alerts: TransitAlert[];
   routesChecked: number;
@@ -267,7 +277,7 @@ export class LocalService {
         const dLat = 0.12;
         const dLon = dLat / Math.cos((place.lat * Math.PI) / 180);
         const bbox = [place.lon - dLon, place.lat - dLat, place.lon + dLon, place.lat + dLat].map((n) => n.toFixed(5)).join(',');
-        const fields = '{incidents{properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,length,delay,roadNumbers}}}';
+        const fields = '{incidents{geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,length,delay,roadNumbers}}}';
         const q = new URLSearchParams({ key: this.tomtomKey, bbox, fields, language: 'en-US', timeValidityFilter: 'present' });
         const j = await getJson(`https://api.tomtom.com/traffic/services/5/incidentDetails?${q}`, { headers: { 'Accept-Encoding': 'gzip' } });
         const incidents: TrafficIncident[] = (j.incidents ?? [])
@@ -284,6 +294,7 @@ export class LocalService {
               to: p.to ?? null,
               delayMin: typeof p.delay === 'number' && p.delay > 0 ? Math.round(p.delay / 60) : null,
               lengthKm: typeof p.length === 'number' ? Math.round(p.length / 100) / 10 : null,
+              at: firstPoint(x.geometry),
             };
           });
         incidents.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || (b.delayMin ?? 0) - (a.delayMin ?? 0));
@@ -302,6 +313,7 @@ export class LocalService {
           lon: String(place.lon),
           radius: '3000', // meters
           include_alerts: 'true',
+          include_geometry: 'true',
           limit: '100',
           apikey: this.transitlandKey,
         });
@@ -311,6 +323,7 @@ export class LocalService {
         const active = (a: Any) =>
           !Array.isArray(a.active_period) || !a.active_period.length || a.active_period.some((p: Any) => (!p.start || p.start <= now) && (!p.end || p.end >= now));
         const byKey = new Map<string, TransitAlert>();
+        const lines: TransitLine[] = [];
         const agencies = new Map<string, number>();
         const add = (a: Any, agency: string, route: Any | null) => {
           const header = english(a.header_text) ?? english(a.description_text);
@@ -339,11 +352,22 @@ export class LocalService {
           agencies.set(agency, (agencies.get(agency) ?? 0) + 1);
           for (const a of r.alerts ?? []) add(a, agency, r);
           for (const a of r.agency?.alerts ?? []) add(a, agency, null);
+          const coords = simplifyGeometry(r.geometry);
+          if (coords.length)
+            lines.push({
+              id: String(r.onestop_id ?? r.id),
+              name: r.route_short_name || r.route_long_name || '',
+              color: r.route_color ? `#${String(r.route_color).replace('#', '')}` : '#8a98b8',
+              type: Number(r.route_type ?? 3),
+              alert: (r.alerts ?? []).some((a: Any) => active(a)),
+              coords,
+            });
         }
         const rank = (s: string | null) => (s === 'SEVERE' ? 2 : s === 'WARNING' ? 1 : 0);
         const alerts = [...byKey.values()].sort((a, b) => rank(b.severity) - rank(a.severity) || b.routes.length - a.routes.length);
         return {
           place,
+          lines,
           agencies: [...agencies.entries()].map(([name, n]) => ({ name, routes: n })).sort((a, b) => b.routes - a.routes),
           alerts: alerts.slice(0, 30),
           routesChecked: routes.length,
@@ -351,6 +375,27 @@ export class LocalService {
         };
       }),
     );
+  }
+
+  private tiles = new Map<string, { at: number; body: Buffer; type: string }>();
+
+  /** TomTom traffic-flow raster tile, proxied and cached for 2 minutes. */
+  async trafficTile(z: number, x: number, y: number): Promise<{ body: Buffer; type: string }> {
+    if (!this.tomtomKey) throw Object.assign(new Error('Traffic needs TOMTOM_API_KEY on the server'), { statusCode: 503 });
+    const key = `${z}/${x}/${y}`;
+    const hit = this.tiles.get(key);
+    if (hit && Date.now() - hit.at < 120_000) return hit;
+    const res = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/${key}.png?key=${encodeURIComponent(this.tomtomKey)}&thickness=6`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      if (hit) return hit;
+      throw Object.assign(new Error(`TomTom tile ${res.status}`), { statusCode: 502 });
+    }
+    const v = { at: Date.now(), body: Buffer.from(await res.arrayBuffer()), type: res.headers.get('content-type') ?? 'image/png' };
+    if (this.tiles.size >= 800) this.tiles.delete(this.tiles.keys().next().value!);
+    this.tiles.set(key, v);
+    return v;
   }
 
   private async soft<V>(stale: V | undefined, what: string, run: () => Promise<V>): Promise<V> {
@@ -365,4 +410,25 @@ export class LocalService {
       throw e;
     }
   }
+}
+
+/** First [lat, lon] of a GeoJSON Point / LineString / MultiLineString (GeoJSON order is [lon, lat]). */
+export function firstPoint(g: Any | null | undefined): [number, number] | null {
+  let c: unknown = g?.coordinates;
+  while (Array.isArray(c) && Array.isArray(c[0])) c = c[0];
+  return Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'number' ? [c[1], c[0]] : null;
+}
+
+/** GeoJSON LineString/MultiLineString → [lat, lon] polylines, ≤ 120 points each, 5 decimals. */
+export function simplifyGeometry(g: Any | null | undefined): [number, number][][] {
+  if (!g?.coordinates) return [];
+  const parts: number[][][] = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+  const round = (n: number) => Math.round(n * 1e5) / 1e5;
+  return parts
+    .filter((line) => Array.isArray(line) && line.length >= 2)
+    .map((line) => {
+      const step = Math.max(1, Math.ceil(line.length / 120));
+      const kept = line.filter((_, i) => i % step === 0 || i === line.length - 1);
+      return kept.map(([lon, lat]) => [round(lat), round(lon)] as [number, number]);
+    });
 }
