@@ -385,7 +385,7 @@ export class LocalService {
     const key = `${z}/${x}/${y}`;
     const hit = this.tiles.get(key);
     if (hit && Date.now() - hit.at < 120_000) return hit;
-    const res = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/${key}.png?key=${encodeURIComponent(this.tomtomKey)}&thickness=6`, {
+    const res = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/${key}.png?key=${encodeURIComponent(this.tomtomKey)}`, {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
