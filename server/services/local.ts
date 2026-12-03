@@ -390,7 +390,9 @@ export class LocalService {
     });
     if (!res.ok) {
       if (hit) return hit;
-      throw Object.assign(new Error(`TomTom tile ${res.status}`), { statusCode: 502 });
+      // TomTom's error text says what's wrong (bad style, key lacks the product…); never echo the key.
+      const why = (await res.text().catch(() => '')).replace(this.tomtomKey, '***').replace(/\s+/g, ' ').slice(0, 200);
+      throw Object.assign(new Error(`TomTom tile ${res.status}: ${why}`), { statusCode: 502 });
     }
     const v = { at: Date.now(), body: Buffer.from(await res.arrayBuffer()), type: res.headers.get('content-type') ?? 'image/png' };
     if (this.tiles.size >= 800) this.tiles.delete(this.tiles.keys().next().value!);
