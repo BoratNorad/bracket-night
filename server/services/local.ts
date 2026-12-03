@@ -78,6 +78,31 @@ const TOMTOM_KIND: Record<number, string> = {
 const TOMTOM_SEVERITY: Record<number, TrafficIncident['severity']> = { 0: 'unknown', 1: 'minor', 2: 'moderate', 3: 'major', 4: 'closure' };
 const SEVERITY_RANK: Record<TrafficIncident['severity'], number> = { closure: 4, major: 3, moderate: 2, minor: 1, unknown: 0 };
 
+/** NWS gives text ("Mostly Sunny", "Chance Rain Showers"); map it onto the WMO codes the client draws. */
+export function nwsCode(text: string | undefined): number {
+  const t = (text ?? '').toLowerCase();
+  if (t.includes('thunder')) return 95;
+  if (t.includes('freezing') || t.includes('sleet') || t.includes('ice')) return 66;
+  if (t.includes('snow') || t.includes('flurr') || t.includes('blizzard')) return 73;
+  if (t.includes('shower')) return 80;
+  if (t.includes('drizzle')) return 51;
+  if (t.includes('rain')) return 63;
+  if (t.includes('fog') || t.includes('haze') || t.includes('smoke')) return 45;
+  if (t.includes('mostly cloudy') || t.includes('overcast') || t === 'cloudy') return 3;
+  if (t.includes('partly')) return 2;
+  if (t.includes('mostly sunny') || t.includes('mostly clear')) return 1;
+  if (t.includes('sunny') || t.includes('clear') || t.includes('fair')) return 0;
+  if (t.includes('cloud')) return 3;
+  return 2;
+}
+
+/** NWS wind chill (°F, mph); only defined at ≤ 50 °F with wind over 3 mph. */
+export function windChill(tempF: number, mph: number): number {
+  if (tempF > 50 || mph <= 3) return tempF;
+  const v = Math.pow(mph, 0.16);
+  return Math.round(35.74 + 0.6215 * tempF - 35.75 * v + 0.4275 * tempF * v);
+}
+
 class TtlMap<V> {
   private m = new Map<string, { at: number; ttl: number; v: V }>();
   private inflight = new Map<string, Promise<V>>();
@@ -147,44 +172,90 @@ export class LocalService {
     const place = await this.place(zip);
     return this.weathers.get(zip, 10 * 60_000, (stale) =>
       this.soft(stale, 'weather', async () => {
-        const q = new URLSearchParams({
-          latitude: String(place.lat),
-          longitude: String(place.lon),
-          current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day',
-          hourly: 'temperature_2m,precipitation_probability,weather_code',
-          daily: 'temperature_2m_max,temperature_2m_min,sunset',
-          forecast_hours: '8',
-          forecast_days: '1',
-          temperature_unit: 'fahrenheit',
-          wind_speed_unit: 'mph',
-          precipitation_unit: 'inch',
-          timezone: 'auto',
-        });
-        const j = await getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
-        const c = j.current ?? {};
-        const h = j.hourly ?? {};
-        const d = j.daily ?? {};
-        return {
-          place,
-          now: {
-            temp: c.temperature_2m,
-            feels: c.apparent_temperature,
-            code: c.weather_code,
-            wind: c.wind_speed_10m,
-            precip: c.precipitation,
-            isDay: c.is_day === 1,
-          },
-          hours: (h.time ?? []).map((t: string, i: number) => ({
-            time: t,
-            temp: h.temperature_2m?.[i],
-            pop: h.precipitation_probability?.[i] ?? null,
-            code: h.weather_code?.[i],
-          })),
-          today: d.time?.length ? { hi: d.temperature_2m_max?.[0], lo: d.temperature_2m_min?.[0], sunset: d.sunset?.[0] ?? null } : null,
-          fetchedAt: Date.now(),
-        };
+        try {
+          return await this.openMeteo(place);
+        } catch (e) {
+          // Open-Meteo's free tier is per IP, and cloud hosts share IPs, so it can 429 us. NWS is the US fallback.
+          log.info('open-meteo failed, trying NWS', { msg: (e as Error).message });
+          return await this.nws(place);
+        }
       }),
     );
+  }
+
+  private async openMeteo(place: Place): Promise<Weather> {
+    const q = new URLSearchParams({
+      latitude: String(place.lat),
+      longitude: String(place.lon),
+      current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day',
+      hourly: 'temperature_2m,precipitation_probability,weather_code',
+      daily: 'temperature_2m_max,temperature_2m_min,sunset',
+      forecast_hours: '8',
+      forecast_days: '1',
+      temperature_unit: 'fahrenheit',
+      wind_speed_unit: 'mph',
+      precipitation_unit: 'inch',
+      timezone: 'auto',
+    });
+    const j = await getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
+    const c = j.current ?? {};
+    const h = j.hourly ?? {};
+    const d = j.daily ?? {};
+    return {
+      place,
+      now: {
+        temp: c.temperature_2m,
+        feels: c.apparent_temperature,
+        code: c.weather_code,
+        wind: c.wind_speed_10m,
+        precip: c.precipitation,
+        isDay: c.is_day === 1,
+      },
+      hours: (h.time ?? []).map((t: string, i: number) => ({
+        time: t,
+        temp: h.temperature_2m?.[i],
+        pop: h.precipitation_probability?.[i] ?? null,
+        code: h.weather_code?.[i],
+      })),
+      today: d.time?.length ? { hi: d.temperature_2m_max?.[0], lo: d.temperature_2m_min?.[0], sunset: d.sunset?.[0] ?? null } : null,
+      fetchedAt: Date.now(),
+    };
+  }
+
+  /** National Weather Service (US only, no key; asks for a descriptive User-Agent). */
+  private async nws(place: Place): Promise<Weather> {
+    const headers = { 'User-Agent': 'bracket-night (tournament dashboard weather panel)', Accept: 'application/geo+json' };
+    const pt = await getJson(`https://api.weather.gov/points/${place.lat.toFixed(4)},${place.lon.toFixed(4)}`, { headers });
+    const [hourly, daily] = await Promise.all([
+      getJson(pt.properties.forecastHourly, { headers }),
+      getJson(pt.properties.forecast, { headers }).catch(() => null),
+    ]);
+    const periods: Any[] = (hourly.properties?.periods ?? []).slice(0, 8);
+    if (!periods.length) throw new Error('NWS returned no forecast');
+    const first = periods[0];
+    const wind = Number(String(first.windSpeed ?? '').match(/\d+/)?.[0] ?? 0);
+    const days: Any[] = daily?.properties?.periods ?? [];
+    const hi = days.find((p) => p.isDaytime)?.temperature;
+    const lo = days.find((p) => !p.isDaytime)?.temperature;
+    return {
+      place,
+      now: {
+        temp: first.temperature,
+        feels: windChill(first.temperature, wind),
+        code: nwsCode(first.shortForecast),
+        wind,
+        precip: 0,
+        isDay: Boolean(first.isDaytime),
+      },
+      hours: periods.map((p) => ({
+        time: p.startTime, // local wall time with offset: "2026-12-03T15:00:00-05:00"
+        temp: p.temperature,
+        pop: p.probabilityOfPrecipitation?.value ?? null,
+        code: nwsCode(p.shortForecast),
+      })),
+      today: hi != null || lo != null ? { hi: hi ?? first.temperature, lo: lo ?? first.temperature, sunset: null } : null,
+      fetchedAt: Date.now(),
+    };
   }
 
   async traffic(zip: string): Promise<Traffic> {
