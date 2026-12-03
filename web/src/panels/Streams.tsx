@@ -106,7 +106,7 @@ export function StreamPanel({ channel, overlay = false }: { channel: string; ove
         <span className="flex items-center gap-2">
           {status?.live ? <span className="live-dot h-2 w-2 rounded-full bg-red" /> : status ? <span className="h-2 w-2 rounded-full bg-ink-600" /> : null}
           {channel}
-          {status?.live && status.viewers != null && <span className="num normal-case tracking-normal text-fog">{status.viewers.toLocaleString()} watching</span>}
+          {status?.live && status.viewers != null && <span className="num hidden normal-case tracking-normal text-fog @lg:inline">{status.viewers.toLocaleString()} watching</span>}
         </span>
       }
       right={
@@ -122,15 +122,15 @@ export function StreamPanel({ channel, overlay = false }: { channel: string; ove
             step={0.05}
             value={spec.volume}
             onChange={(e) => update(channel, { volume: Number(e.target.value), muted: false })}
-            className="h-1 w-16 accent-cyan"
+            className="hidden h-1 w-16 accent-cyan @md:block"
           />
-          <IconBtn title="Audio focus: solo this stream" active={focus === channel} onClick={() => solo(focus === channel ? null : channel)}>
+          <IconBtn className="hidden @sm:flex" title="Audio focus: solo this stream" active={focus === channel} onClick={() => solo(focus === channel ? null : channel)}>
             Solo
           </IconBtn>
           <IconBtn title={spec.chat ? 'Hide chat' : 'Show chat'} active={spec.chat} onClick={() => update(channel, { chat: !spec.chat })}>
             Chat
           </IconBtn>
-          <a href={popout} target="_blank" rel="noreferrer" className="flex h-6 items-center rounded-md border border-line px-1.5 text-[0.7rem] text-mist hover:border-cyan/50" title="Pop out">
+          <a href={popout} target="_blank" rel="noreferrer" className="hidden h-6 items-center @xs:flex rounded-md border border-line px-1.5 text-[0.7rem] text-mist hover:border-cyan/50" title="Pop out">
             ↗
           </a>
           <IconBtn title="Remove stream" onClick={() => remove(channel)}>
@@ -168,7 +168,7 @@ export function StreamPanel({ channel, overlay = false }: { channel: string; ove
           </div>
         )}
         {state === 'ready' && spec.muted && (
-          <button onClick={() => update(channel, { muted: false })} className="chip absolute bottom-3 left-3 bg-cyan text-ink-950 shadow-lg">
+          <button onClick={() => update(channel, { muted: false })} className="chip absolute bottom-2 left-2 bg-cyan text-ink-950 shadow-lg">
             Click to enable audio
           </button>
         )}

@@ -48,11 +48,11 @@ export function Panel({
   const close = useContext(PanelClose);
   const bar = { cyan: 'bg-cyan', magenta: 'bg-magenta', lime: 'bg-lime', amber: 'bg-amber', violet: 'bg-violet' }[accent];
   return (
-    <section className="glass relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
-      <header className="drag-handle flex shrink-0 cursor-grab items-center gap-2 border-b border-line px-3 py-1.5 active:cursor-grabbing">
+    <section className="glass @container relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl">
+      <header className="drag-handle flex shrink-0 cursor-grab items-center gap-2 border-b border-line px-2 py-1 active:cursor-grabbing">
         <span className={`h-3 w-1 rounded-full ${bar}`} />
-        <h2 className="panel-title truncate text-[0.72rem] font-semibold text-mist">{title}</h2>
-        <div className="no-drag ml-auto flex items-center gap-1.5" onMouseDown={(e) => e.stopPropagation()}>
+        <h2 className="panel-title min-w-0 truncate text-[0.72rem] font-semibold text-mist">{title}</h2>
+        <div className="no-drag ml-auto flex shrink-0 items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
           {right}
           {close && (
             <IconBtn title="Remove panel" onClick={close}>
@@ -135,7 +135,7 @@ export function StateChip({ state, stream }: { state: string; stream?: string | 
   return <span className={`chip ${map[state] ?? ''}`}>{label[state] ?? state}</span>;
 }
 
-export function IconBtn({ title, onClick, children, active = false }: { title: string; onClick: () => void; children: ReactNode; active?: boolean }) {
+export function IconBtn({ title, onClick, children, active = false, className = '' }: { title: string; onClick: () => void; children: ReactNode; active?: boolean; className?: string }) {
   return (
     <button
       title={title}
@@ -143,7 +143,7 @@ export function IconBtn({ title, onClick, children, active = false }: { title: s
       onClick={onClick}
       className={`flex h-6 min-w-6 items-center justify-center rounded-md border px-1.5 text-[0.7rem] transition ${
         active ? 'border-cyan/60 bg-cyan/15 text-cyan' : 'border-line text-mist hover:border-cyan/50 hover:text-snow'
-      }`}
+      } ${className}`}
     >
       {children}
     </button>

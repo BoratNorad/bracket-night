@@ -32,7 +32,7 @@ interface Scoreboard {
 /** Latest scoreboard per league, shared with the ticker so it doesn't poll twice. */
 export const useScoreboards = create<{ byLeague: Record<string, Scoreboard> }>(() => ({ byLeague: {} }));
 
-export function ScoresPanel({ panelId, league }: { panelId: string; league: string }) {
+export function ScoresPanel({ panelId, league, onLeague }: { panelId: string; league: string; onLeague?: (league: string) => void }) {
   const replacePanel = useStore((s) => s.replacePanel);
   const { data, error } = usePoll<Scoreboard>(`/api/scores?league=${encodeURIComponent(league)}`, 30_000);
   useEffect(() => {
@@ -59,7 +59,7 @@ export function ScoresPanel({ panelId, league }: { panelId: string; league: stri
         <select
           aria-label="League"
           value={league}
-          onChange={(e) => replacePanel(panelId, `scores:${e.target.value}`)}
+          onChange={(e) => (onLeague ? onLeague(e.target.value) : replacePanel(panelId, `scores:${e.target.value}`))}
           className="h-6 rounded-md border border-line bg-ink-800 px-1 text-[0.7rem] text-mist"
         >
           {SCORE_LEAGUES.map((l) => (

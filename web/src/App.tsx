@@ -11,6 +11,7 @@ import { AdminDrawer } from './components/AdminDrawer';
 import { ErrorBoundary, PanelClose } from './components/ui';
 import { ScoresPanel } from './panels/Scores';
 import { StreamMatchPanel } from './panels/StreamMatch';
+import { RotatorPanel } from './panels/Rotator';
 import { BracketPanel } from './panels/Bracket';
 import { AlertsPanel, LiveSetsPanel, QueuePanel, StreamQueuePanel, WaitingPanel } from './panels/ToPanels';
 import { ChatPanel, NflPanel, StreamPanel, TwitchStatusPoller } from './panels/Streams';
@@ -108,6 +109,7 @@ function Dashboard({ sharedLayout, onConsumeShared, layoutRef }: { sharedLayout:
   const setLayout = useStore((s) => s.setLayout);
   const mobile = useMediaQuery('(max-width: 767px)');
   const { width, containerRef, mounted } = useContainerWidth();
+  const [busy, setBusy] = useState(false); // dragging/resizing: iframes stop eating the mouse
 
   // Shared link → adopt its layout once.
   useEffect(() => {
@@ -123,15 +125,19 @@ function Dashboard({ sharedLayout, onConsumeShared, layoutRef }: { sharedLayout:
   if (mobile) return <MobileStack />;
 
   return (
-    <div ref={containerRef as React.RefObject<HTMLDivElement>} className="min-h-full p-1.5">
+    <div ref={containerRef as React.RefObject<HTMLDivElement>} className={`min-h-full p-1 ${busy ? 'grid-busy' : ''}`}>
       {items.length === 0 && <EmptyGrid />}
       {mounted && (
         <ReactGridLayout
           width={width}
           layout={items as Layout}
-          gridConfig={{ cols: COLS, rowHeight: ROW_H, margin: [10, 10], containerPadding: [6, 6] }}
+          gridConfig={{ cols: COLS, rowHeight: ROW_H, margin: [6, 6], containerPadding: [4, 4] }}
           dragConfig={{ enabled: editable, handle: '.drag-handle', cancel: '.no-drag' }}
-          resizeConfig={{ enabled: editable }}
+          resizeConfig={{ enabled: editable, handles: ['se', 'e', 's', 'sw', 'w'] }}
+          onDragStart={() => setBusy(true)}
+          onDragStop={() => setBusy(false)}
+          onResizeStart={() => setBusy(true)}
+          onResizeStop={() => setBusy(false)}
           onLayoutChange={(l) => setLayout(l.map(({ i, x, y, w, h, minW, minH }) => ({ i, x, y, w, h, minW, minH })))}
         >
           {items.map((it) => (
@@ -167,6 +173,7 @@ export function PanelFor({ id }: { id: string }) {
     if (id === 'live') return <LiveSetsPanel />;
     if (id === 'nfl') return <NflPanel />;
     if (id === 'streammatch') return <StreamMatchPanel />;
+    if (id === 'rotator') return <RotatorPanel />;
     if (id.startsWith('scores:')) return <ScoresPanel panelId={id} league={id.slice(7)} />;
     if (id.startsWith('stream:')) return <StreamPanel channel={id.slice(7)} overlay={preset === 'theater'} />;
     if (id.startsWith('chat:')) return <ChatPanel channel={id.slice(5)} />;

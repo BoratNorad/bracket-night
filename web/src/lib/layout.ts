@@ -2,12 +2,13 @@
 import type { LayoutItem } from 'react-grid-layout';
 import { b64urlDecode, b64urlEncode, load, save } from './storage';
 
-export type PresetId = 'to' | 'watch' | 'stream' | 'theater' | 'projector';
+export type PresetId = 'to' | 'watch' | 'stream' | 'rotate' | 'theater' | 'projector';
 
 export const PRESETS: { id: PresetId; label: string; hint: string }[] = [
   { id: 'to', label: 'TO Mode', hint: 'Bracket, set queue, stream queue, alerts' },
   { id: 'watch', label: 'Watch Party', hint: 'Bracket stream + chat + TNF + live sets' },
   { id: 'stream', label: 'Stream Match', hint: 'Stream + live H2H and stats for the on-stream set' },
+  { id: 'rotate', label: 'Stream + Rotator', hint: 'Stream, chat, and one panel cycling bracket / match stats / scores' },
   { id: 'theater', label: 'Theater', hint: 'One big stream with stats overlay' },
   { id: 'projector', label: 'Projector', hint: 'Big bracket and up-next for the venue TV' },
 ];
@@ -40,22 +41,35 @@ export const SCORE_LEAGUES: { id: string; label: string }[] = [
 ];
 
 export const PANEL_CATALOG: { id: string; label: string; hint: string; w: number; h: number; minW: number; minH: number }[] = [
-  { id: 'streammatch', label: 'Stream match stats', hint: 'H2H + ratings for the set on stream', w: 4, h: 18, minW: 3, minH: 8 },
-  { id: 'bracket', label: 'Bracket', hint: 'Live SVG bracket', w: 8, h: 16, minW: 3, minH: 5 },
-  { id: 'queue', label: 'Set queue', hint: 'In progress, up next, on deck', w: 4, h: 11, minW: 3, minH: 6 },
-  { id: 'alerts', label: 'Alerts', hint: 'Stale sets and source problems', w: 4, h: 6, minW: 3, minH: 4 },
-  { id: 'streamq', label: 'Stream queue', hint: "start.gg's stream queue", w: 4, h: 7, minW: 3, minH: 4 },
-  { id: 'waiting', label: "Who's waiting on whom", hint: 'Blocked bracket paths', w: 4, h: 7, minW: 3, minH: 4 },
-  { id: 'live', label: 'Live sets', hint: 'Compact live sets + recent results', w: 6, h: 6, minW: 3, minH: 4 },
-  { id: 'nfl', label: 'Thursday Night Football', hint: 'TNF score + win probability', w: 3, h: 4, minW: 2, minH: 3 },
+  { id: 'rotator', label: 'Rotator', hint: 'One panel cycling bracket, stream match, and scores', w: 4, h: 16, minW: 2, minH: 4 },
+  { id: 'streammatch', label: 'Stream match stats', hint: 'H2H + ratings for the set on stream', w: 4, h: 18, minW: 2, minH: 4 },
+  { id: 'bracket', label: 'Bracket', hint: 'Live SVG bracket', w: 8, h: 16, minW: 2, minH: 3 },
+  { id: 'queue', label: 'Set queue', hint: 'In progress, up next, on deck', w: 4, h: 11, minW: 2, minH: 3 },
+  { id: 'alerts', label: 'Alerts', hint: 'Stale sets and source problems', w: 4, h: 6, minW: 2, minH: 2 },
+  { id: 'streamq', label: 'Stream queue', hint: "start.gg's stream queue", w: 4, h: 7, minW: 2, minH: 2 },
+  { id: 'waiting', label: "Who's waiting on whom", hint: 'Blocked bracket paths', w: 4, h: 7, minW: 2, minH: 2 },
+  { id: 'live', label: 'Live sets', hint: 'Compact live sets + recent results', w: 6, h: 6, minW: 2, minH: 2 },
+  { id: 'nfl', label: 'Thursday Night Football', hint: 'TNF score + win probability', w: 3, h: 4, minW: 1, minH: 2 },
 ];
 
 export function panelSize(id: string): { w: number; h: number; minW: number; minH: number } {
   const base = PANEL_CATALOG.find((p) => p.id === id);
   if (base) return base;
-  if (id.startsWith('scores:')) return { w: 4, h: 9, minW: 3, minH: 4 };
-  if (id.startsWith('chat:')) return { w: 3, h: 12, minW: 2, minH: 6 };
-  return { w: 6, h: 12, minW: 3, minH: 6 };
+  if (id.startsWith('scores:')) return { w: 4, h: 9, minW: 2, minH: 2 };
+  if (id.startsWith('chat:')) return { w: 3, h: 12, minW: 1, minH: 3 };
+  if (id.startsWith('stream:')) return { w: 6, h: 12, minW: 2, minH: 3 };
+  return { w: 6, h: 12, minW: 2, minH: 3 };
+}
+
+/**
+ * Minimums always come from the catalog, never from a saved layout: older saves
+ * carried bigger minimums that would otherwise stop panels from shrinking.
+ */
+export function withMins(items: Item[]): Item[] {
+  return items.map((it) => {
+    const { minW, minH } = panelSize(it.i);
+    return { ...it, minW, minH, w: Math.max(it.w, minW), h: Math.max(it.h, minH) };
+  });
 }
 
 /** Append a panel at the bottom of the grid (react-grid-layout compacts it upward). */
@@ -66,8 +80,8 @@ export function withPanel(items: Item[], id: string): Item[] {
   return [...items, { i: id, x: 0, y: bottom, ...s }];
 }
 
-const streamItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `stream:${ch}`, x, y, w, h, minW: 3, minH: 6 });
-const chatItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `chat:${ch}`, x, y, w, h, minW: 2, minH: 6 });
+const streamItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `stream:${ch}`, x, y, w, h });
+const chatItem = (ch: string, x: number, y: number, w: number, h: number): Item => ({ i: `chat:${ch}`, x, y, w, h });
 
 /** Build a preset layout for the current set of streams. */
 export function presetLayout(id: PresetId, streams: StreamSpec[]): Item[] {
@@ -111,6 +125,22 @@ export function presetLayout(id: PresetId, streams: StreamSpec[]): Item[] {
       } else items.push({ i: 'live', x: 0, y: 15, w: first ? 8 : 12, h: 7, minW: 3, minH: 4 });
       return items;
     }
+    case 'rotate': {
+      // Stream | chat | rotator, all one row so the whole thing fits on one screen.
+      const items: Item[] = [];
+      let x = 0;
+      if (first) {
+        items.push(streamItem(first.channel, 0, 0, first.chat ? 7 : 8, 18));
+        x = first.chat ? 7 : 8;
+        if (first.chat) {
+          items.push(chatItem(first.channel, 7, 0, 2, 18));
+          x = 9;
+        }
+      }
+      items.push({ i: 'rotator', x, y: 0, w: 12 - x, h: 18 });
+      (second ? [second, ...rest] : rest).forEach((s, k) => items.push(streamItem(s.channel, (k % 3) * 4, 18 + Math.floor(k / 3) * 8, 4, 8)));
+      return items;
+    }
     case 'theater': {
       const items: Item[] = [];
       if (first) {
@@ -134,7 +164,7 @@ export function reconcile(items: Item[], streams: StreamSpec[]): Item[] {
     wanted.add(`stream:${s.channel}`);
     if (s.chat) wanted.add(`chat:${s.channel}`);
   }
-  let out = items.filter((it) => !(it.i.startsWith('stream:') || it.i.startsWith('chat:')) || wanted.has(it.i));
+  let out = withMins(items).filter((it) => !(it.i.startsWith('stream:') || it.i.startsWith('chat:')) || wanted.has(it.i));
   const bottom = () => out.reduce((m, it) => Math.max(m, it.y + it.h), 0);
   for (const s of streams) {
     if (!out.some((it) => it.i === `stream:${s.channel}`)) out = [...out, streamItem(s.channel, 0, bottom(), s.chat ? 9 : 12, 12)];
@@ -143,7 +173,7 @@ export function reconcile(items: Item[], streams: StreamSpec[]): Item[] {
       out = [...out, chatItem(s.channel, Math.min(10, st.x + st.w), st.y, 3, st.h)];
     }
   }
-  return out;
+  return withMins(out);
 }
 
 const KEY = (p: PresetId) => `bn:layout:${p}`;
