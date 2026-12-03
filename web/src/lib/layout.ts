@@ -41,7 +41,7 @@ export const SCORE_LEAGUES: { id: string; label: string }[] = [
 ];
 
 export const PANEL_CATALOG: { id: string; label: string; hint: string; w: number; h: number; minW: number; minH: number }[] = [
-  { id: 'rotator', label: 'Rotator', hint: 'One panel cycling bracket, stream match, and scores', w: 4, h: 16, minW: 2, minH: 4 },
+  { id: 'rotator', label: 'Rotator', hint: "Cycles bracket, match stats, tonight's games, weather, traffic, transit", w: 4, h: 16, minW: 2, minH: 4 },
   { id: 'streammatch', label: 'Stream match stats', hint: 'H2H + ratings for the set on stream', w: 4, h: 18, minW: 2, minH: 4 },
   { id: 'bracket', label: 'Bracket', hint: 'Live SVG bracket', w: 8, h: 16, minW: 2, minH: 3 },
   { id: 'queue', label: 'Set queue', hint: 'In progress, up next, on deck', w: 4, h: 11, minW: 2, minH: 3 },

@@ -22,6 +22,7 @@ import { TwitchService } from './services/twitch.js';
 import { NflService } from './services/nfl.js';
 import { isLeague, LEAGUES, ScoresService } from './services/scores.js';
 import { MatchupService } from './services/matchup.js';
+import { isZip, LocalService } from './services/local.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const findUp = (rel: string) => [path.resolve(here, rel), path.resolve(here, '..', rel), path.resolve(process.cwd(), rel)].find((p) => fs.existsSync(p));
@@ -35,6 +36,7 @@ const lucky = new LuckyStatsService(luckyClient, cache, config.luckyIncludeOnlin
 const twitch = new TwitchService(config.twitchClientId, config.twitchClientSecret);
 const nfl = new NflService();
 const scores = new ScoresService();
+const local = new LocalService(config.tomtomKey, config.transitlandKey);
 const matchups = new MatchupService(sggStats, lucky);
 
 const fixturePath = findUp('server/fixtures/demo.json') ?? findUp('fixtures/demo.json');
@@ -137,6 +139,7 @@ app.get('/api/config', limited, async () => ({
   hasStartgg: sgg.enabled,
   nfl: config.nflEnabled,
   adminKeyRequired: Boolean(config.adminKey),
+  local: { traffic: local.trafficEnabled, transit: local.transitEnabled },
 }));
 
 app.get('/api/characters', async (_req, reply) => {
@@ -241,6 +244,23 @@ app.get<{ Querystring: { league?: string } }>('/api/scores', limited, async (req
   return scores.board(league);
 });
 
+app.get('/api/scores/tonight', limited, async () => ({ boards: await scores.all() }));
+
+// Weather / traffic / transit around a US ZIP code.
+const localRoute = (fn: (zip: string) => Promise<unknown>) => async (req: FastifyRequest<{ Querystring: { zip?: string } }>, reply: FastifyReply) => {
+  const zip = (req.query.zip ?? '').trim();
+  if (!isZip(zip)) return reply.code(400).send({ error: 'Enter a 5-digit US ZIP code' });
+  try {
+    return await fn(zip);
+  } catch (e) {
+    const err = e as Error & { statusCode?: number };
+    return reply.code(err.statusCode ?? 502).send({ error: err.statusCode ? err.message : `Upstream error: ${err.message}` });
+  }
+};
+app.get('/api/local/weather', limited, localRoute((z) => local.weather(z)));
+app.get('/api/local/traffic', limited, localRoute((z) => local.traffic(z)));
+app.get('/api/local/transit', limited, localRoute((z) => local.transit(z)));
+
 app.get('/api/admin/status', limited, async () => ({
   startgg: { enabled: sgg.enabled, ...sgg.stats, queue: sgg.bucket.pending, tokens: Math.floor(sgg.bucket.available()) },
   luckystats: { ...luckyClient.status, regionSlug: config.luckyRegion || null },
@@ -248,6 +268,7 @@ app.get('/api/admin/status', limited, async () => ({
   twitch: { enabled: twitch.enabled, lastError: twitch.lastError },
   nfl: { enabled: config.nflEnabled, lastError: nfl.lastError },
   scores: { lastError: scores.lastError },
+  local: { traffic: local.trafficEnabled, transit: local.transitEnabled, lastError: local.lastError },
   hubs: hubs.all().map((h) => ({
     key: h.key,
     kind: h.source.kind,

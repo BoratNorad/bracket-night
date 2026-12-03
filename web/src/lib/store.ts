@@ -20,6 +20,7 @@ export interface AppConfig {
   hasStartgg: boolean;
   nfl: boolean;
   adminKeyRequired: boolean;
+  local?: { traffic: boolean; transit: boolean };
 }
 
 interface State {

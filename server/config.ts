@@ -22,6 +22,8 @@ export const config = {
   demo: process.env.DEMO === '1' || process.env.DEMO === 'true',
   demoSpeed: Number(process.env.DEMO_SPEED ?? 20),
   maxHubs: Number(process.env.MAX_HUBS ?? 3),
+  tomtomKey: process.env.TOMTOM_API_KEY ?? '',
+  transitlandKey: process.env.TRANSITLAND_API_KEY ?? '',
   nflEnabled: process.env.NFL_TICKER !== 'off',
   isProd: process.env.NODE_ENV === 'production',
 };

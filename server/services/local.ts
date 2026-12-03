@@ -1,0 +1,297 @@
+// "Around the venue" data by US ZIP code: weather, traffic incidents, transit alerts.
+// ZIP → lat/lon: Zippopotam.us (no key). Weather: Open-Meteo (no key).
+// Traffic: TomTom Incident Details v5 (TOMTOM_API_KEY). Transit: Transitland v2 REST (TRANSITLAND_API_KEY).
+// Everything is cached in memory and fails soft: a dead upstream returns the last good answer.
+import { log } from '../lib/log.js';
+
+export const isZip = (s: string) => /^\d{5}$/.test(s);
+
+export interface Place {
+  zip: string;
+  name: string; // "Boston, MA"
+  lat: number;
+  lon: number;
+}
+
+export interface Weather {
+  place: Place;
+  now: { temp: number; feels: number; code: number; wind: number; precip: number; isDay: boolean };
+  hours: { time: string; temp: number; pop: number | null; code: number }[];
+  today: { hi: number; lo: number; sunset: string | null } | null;
+  fetchedAt: number;
+}
+
+export interface TrafficIncident {
+  id: string;
+  kind: string; // "Accident", "Jam", "Road closed"…
+  severity: 'minor' | 'moderate' | 'major' | 'closure' | 'unknown';
+  description: string;
+  road: string | null; // "I-93"
+  from: string | null;
+  to: string | null;
+  delayMin: number | null;
+  lengthKm: number | null;
+}
+export interface Traffic {
+  place: Place;
+  incidents: TrafficIncident[];
+  total: number;
+  fetchedAt: number;
+}
+
+export interface TransitAlert {
+  id: string;
+  agency: string;
+  routes: string[]; // short names, e.g. ["Red", "39"]
+  color: string | null; // first route's color, "#da291c"
+  header: string;
+  description: string | null;
+  effect: string | null; // "DETOUR", "REDUCED_SERVICE"…
+  severity: string | null;
+  url: string | null;
+}
+export interface Transit {
+  place: Place;
+  agencies: { name: string; routes: number }[];
+  alerts: TransitAlert[];
+  routesChecked: number;
+  fetchedAt: number;
+}
+
+type Any = Record<string, any>;
+
+const TOMTOM_KIND: Record<number, string> = {
+  0: 'Incident',
+  1: 'Accident',
+  2: 'Fog',
+  3: 'Dangerous conditions',
+  4: 'Rain',
+  5: 'Ice',
+  6: 'Jam',
+  7: 'Lane closed',
+  8: 'Road closed',
+  9: 'Road works',
+  10: 'Wind',
+  11: 'Flooding',
+  14: 'Broken-down vehicle',
+};
+const TOMTOM_SEVERITY: Record<number, TrafficIncident['severity']> = { 0: 'unknown', 1: 'minor', 2: 'moderate', 3: 'major', 4: 'closure' };
+const SEVERITY_RANK: Record<TrafficIncident['severity'], number> = { closure: 4, major: 3, moderate: 2, minor: 1, unknown: 0 };
+
+class TtlMap<V> {
+  private m = new Map<string, { at: number; ttl: number; v: V }>();
+  private inflight = new Map<string, Promise<V>>();
+  constructor(private max = 300) {}
+  async get(key: string, ttl: number, load: (stale: V | undefined) => Promise<V>): Promise<V> {
+    const hit = this.m.get(key);
+    if (hit && Date.now() - hit.at < hit.ttl) return hit.v;
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const p = load(hit?.v)
+      .then((v) => {
+        if (this.m.size >= this.max) this.m.delete(this.m.keys().next().value!);
+        this.m.set(key, { at: Date.now(), ttl, v });
+        return v;
+      })
+      .finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
+}
+
+async function getJson(url: string, init: RequestInit = {}): Promise<Any> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(9000) });
+  if (res.status === 404) throw Object.assign(new Error('Not found'), { statusCode: 404 });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as Any;
+}
+
+const english = (t: Any[] | null | undefined): string | null => {
+  if (!Array.isArray(t) || !t.length) return null;
+  const hit = t.find((x) => !x.language || /^en/i.test(x.language)) ?? t[0];
+  return typeof hit?.text === 'string' && hit.text.trim() ? hit.text.trim() : null;
+};
+
+export class LocalService {
+  private places = new TtlMap<Place>(2000);
+  private weathers = new TtlMap<Weather>();
+  private traffics = new TtlMap<Traffic>();
+  private transits = new TtlMap<Transit>();
+  lastError: string | null = null;
+
+  constructor(
+    private tomtomKey: string,
+    private transitlandKey: string,
+  ) {}
+
+  get trafficEnabled() {
+    return Boolean(this.tomtomKey);
+  }
+  get transitEnabled() {
+    return Boolean(this.transitlandKey);
+  }
+
+  place(zip: string): Promise<Place> {
+    return this.places.get(zip, 30 * 86_400_000, async () => {
+      const j = await getJson(`https://api.zippopotam.us/us/${zip}`).catch((e) => {
+        if (e.statusCode === 404) throw Object.assign(new Error(`ZIP ${zip} not found`), { statusCode: 404 });
+        throw e;
+      });
+      const p = j.places?.[0];
+      if (!p) throw Object.assign(new Error(`ZIP ${zip} not found`), { statusCode: 404 });
+      return { zip, name: `${p['place name']}, ${p['state abbreviation']}`, lat: Number(p.latitude), lon: Number(p.longitude) };
+    });
+  }
+
+  async weather(zip: string): Promise<Weather> {
+    const place = await this.place(zip);
+    return this.weathers.get(zip, 10 * 60_000, (stale) =>
+      this.soft(stale, 'weather', async () => {
+        const q = new URLSearchParams({
+          latitude: String(place.lat),
+          longitude: String(place.lon),
+          current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day',
+          hourly: 'temperature_2m,precipitation_probability,weather_code',
+          daily: 'temperature_2m_max,temperature_2m_min,sunset',
+          forecast_hours: '8',
+          forecast_days: '1',
+          temperature_unit: 'fahrenheit',
+          wind_speed_unit: 'mph',
+          precipitation_unit: 'inch',
+          timezone: 'auto',
+        });
+        const j = await getJson(`https://api.open-meteo.com/v1/forecast?${q}`);
+        const c = j.current ?? {};
+        const h = j.hourly ?? {};
+        const d = j.daily ?? {};
+        return {
+          place,
+          now: {
+            temp: c.temperature_2m,
+            feels: c.apparent_temperature,
+            code: c.weather_code,
+            wind: c.wind_speed_10m,
+            precip: c.precipitation,
+            isDay: c.is_day === 1,
+          },
+          hours: (h.time ?? []).map((t: string, i: number) => ({
+            time: t,
+            temp: h.temperature_2m?.[i],
+            pop: h.precipitation_probability?.[i] ?? null,
+            code: h.weather_code?.[i],
+          })),
+          today: d.time?.length ? { hi: d.temperature_2m_max?.[0], lo: d.temperature_2m_min?.[0], sunset: d.sunset?.[0] ?? null } : null,
+          fetchedAt: Date.now(),
+        };
+      }),
+    );
+  }
+
+  async traffic(zip: string): Promise<Traffic> {
+    if (!this.tomtomKey) throw Object.assign(new Error('Traffic needs TOMTOM_API_KEY on the server'), { statusCode: 503 });
+    const place = await this.place(zip);
+    return this.traffics.get(zip, 3 * 60_000, (stale) =>
+      this.soft(stale, 'traffic', async () => {
+        // ~25 km box around the ZIP centroid (TomTom allows up to 10,000 km²).
+        const dLat = 0.12;
+        const dLon = dLat / Math.cos((place.lat * Math.PI) / 180);
+        const bbox = [place.lon - dLon, place.lat - dLat, place.lon + dLon, place.lat + dLat].map((n) => n.toFixed(5)).join(',');
+        const fields = '{incidents{properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,length,delay,roadNumbers}}}';
+        const q = new URLSearchParams({ key: this.tomtomKey, bbox, fields, language: 'en-US', timeValidityFilter: 'present' });
+        const j = await getJson(`https://api.tomtom.com/traffic/services/5/incidentDetails?${q}`, { headers: { 'Accept-Encoding': 'gzip' } });
+        const incidents: TrafficIncident[] = (j.incidents ?? [])
+          .filter(Boolean)
+          .map((x: Any): TrafficIncident => {
+            const p = x.properties ?? {};
+            return {
+              id: String(p.id ?? Math.random()),
+              kind: TOMTOM_KIND[p.iconCategory] ?? 'Incident',
+              severity: TOMTOM_SEVERITY[p.magnitudeOfDelay] ?? 'unknown',
+              description: (p.events ?? []).map((e: Any) => e.description).filter(Boolean).join(' · ') || TOMTOM_KIND[p.iconCategory] || 'Incident',
+              road: p.roadNumbers?.[0] ?? null,
+              from: p.from ?? null,
+              to: p.to ?? null,
+              delayMin: typeof p.delay === 'number' && p.delay > 0 ? Math.round(p.delay / 60) : null,
+              lengthKm: typeof p.length === 'number' ? Math.round(p.length / 100) / 10 : null,
+            };
+          });
+        incidents.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || (b.delayMin ?? 0) - (a.delayMin ?? 0));
+        return { place, incidents: incidents.slice(0, 25), total: incidents.length, fetchedAt: Date.now() };
+      }),
+    );
+  }
+
+  async transit(zip: string): Promise<Transit> {
+    if (!this.transitlandKey) throw Object.assign(new Error('Transit needs TRANSITLAND_API_KEY on the server'), { statusCode: 503 });
+    const place = await this.place(zip);
+    return this.transits.get(zip, 3 * 60_000, (stale) =>
+      this.soft(stale, 'transit', async () => {
+        const q = new URLSearchParams({
+          lat: String(place.lat),
+          lon: String(place.lon),
+          radius: '3000', // meters
+          include_alerts: 'true',
+          limit: '100',
+          apikey: this.transitlandKey,
+        });
+        const j = await getJson(`https://transit.land/api/v2/rest/routes?${q}`, { headers: { apikey: this.transitlandKey } });
+        const routes: Any[] = j.routes ?? [];
+        const now = Date.now() / 1000;
+        const active = (a: Any) =>
+          !Array.isArray(a.active_period) || !a.active_period.length || a.active_period.some((p: Any) => (!p.start || p.start <= now) && (!p.end || p.end >= now));
+        const byKey = new Map<string, TransitAlert>();
+        const agencies = new Map<string, number>();
+        const add = (a: Any, agency: string, route: Any | null) => {
+          const header = english(a.header_text) ?? english(a.description_text);
+          if (!header || !active(a)) return;
+          const key = `${agency}|${header}`;
+          const name = route ? route.route_short_name || route.route_long_name : null;
+          const cur = byKey.get(key);
+          if (cur) {
+            if (name && !cur.routes.includes(name)) cur.routes.push(name);
+            return;
+          }
+          byKey.set(key, {
+            id: key,
+            agency,
+            routes: name ? [name] : [],
+            color: route?.route_color ? `#${String(route.route_color).replace('#', '')}` : null,
+            header,
+            description: english(a.description_text),
+            effect: a.effect ?? null,
+            severity: a.severity_level ?? null,
+            url: english(a.url),
+          });
+        };
+        for (const r of routes) {
+          const agency = r.agency?.agency_name ?? 'Transit';
+          agencies.set(agency, (agencies.get(agency) ?? 0) + 1);
+          for (const a of r.alerts ?? []) add(a, agency, r);
+          for (const a of r.agency?.alerts ?? []) add(a, agency, null);
+        }
+        const rank = (s: string | null) => (s === 'SEVERE' ? 2 : s === 'WARNING' ? 1 : 0);
+        const alerts = [...byKey.values()].sort((a, b) => rank(b.severity) - rank(a.severity) || b.routes.length - a.routes.length);
+        return {
+          place,
+          agencies: [...agencies.entries()].map(([name, n]) => ({ name, routes: n })).sort((a, b) => b.routes - a.routes),
+          alerts: alerts.slice(0, 30),
+          routesChecked: routes.length,
+          fetchedAt: Date.now(),
+        };
+      }),
+    );
+  }
+
+  private async soft<V>(stale: V | undefined, what: string, run: () => Promise<V>): Promise<V> {
+    try {
+      const v = await run();
+      this.lastError = null;
+      return v;
+    } catch (e) {
+      this.lastError = `${what}: ${(e as Error).message}`;
+      log.warn('local fetch failed', { what, msg: (e as Error).message });
+      if (stale) return stale;
+      throw e;
+    }
+  }
+}

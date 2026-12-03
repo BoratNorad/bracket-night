@@ -60,6 +60,11 @@ export class ScoresService {
     return p;
   }
 
+  /** Every league's board at once, for the "tonight" view (each is cached on its own). */
+  async all(): Promise<Scoreboard[]> {
+    return Promise.all((Object.keys(LEAGUES) as LeagueId[]).map((l) => this.board(l)));
+  }
+
   private async fetchBoard(league: LeagueId, stale: Scoreboard | undefined): Promise<Scoreboard> {
     const { path, label } = LEAGUES[league];
     try {

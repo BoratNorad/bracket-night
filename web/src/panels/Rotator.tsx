@@ -1,29 +1,42 @@
-// One panel slot that cycles bracket → stream match → sports scores, so a small screen fits more.
-// Pauses while the pointer is over it; tabs jump straight to a view.
+// One panel slot that cycles bracket → stream match → tonight's scores → weather / traffic / transit,
+// so a small screen fits more. Pauses while the pointer is over it; tabs jump straight to a view.
 import { useEffect, useState } from 'react';
 import { load, save } from '../lib/storage';
+import { useStore } from '../lib/store';
 import { BracketPanel } from './Bracket';
 import { StreamMatchPanel } from './StreamMatch';
-import { ScoresPanel } from './Scores';
+import { TonightScoresPanel } from './Tonight';
+import { TrafficPanel, TransitPanel, WeatherPanel } from './Local';
 
-type View = 'bracket' | 'match' | 'scores';
+type View = 'bracket' | 'match' | 'scores' | 'weather' | 'traffic' | 'transit';
 const VIEWS: { id: View; label: string }[] = [
   { id: 'bracket', label: 'Bracket' },
   { id: 'match', label: 'Match' },
   { id: 'scores', label: 'Scores' },
+  { id: 'weather', label: 'Weather' },
+  { id: 'traffic', label: 'Traffic' },
+  { id: 'transit', label: 'Transit' },
 ];
+const LOCAL: View[] = ['weather', 'traffic', 'transit'];
 const SPEEDS = [10, 20, 30, 60];
 
 interface RotatorPrefs {
   views: View[];
   seconds: number;
-  league: string;
+  zip: string; // shared by weather, traffic, transit
 }
 const KEY = 'bn:rotator';
-const DEFAULTS: RotatorPrefs = { views: ['bracket', 'match', 'scores'], seconds: 20, league: 'nfl' };
+const DEFAULTS: RotatorPrefs = { views: VIEWS.map((v) => v.id), seconds: 20, zip: '' };
 
 export function RotatorPanel() {
-  const [prefs, setPrefs] = useState<RotatorPrefs>(() => ({ ...DEFAULTS, ...load<Partial<RotatorPrefs>>(KEY, {}) }));
+  const [prefs, setPrefs] = useState<RotatorPrefs>(() => {
+    const saved = load<Partial<RotatorPrefs>>(KEY, {});
+    const views = (saved.views ?? DEFAULTS.views).filter((v) => VIEWS.some((x) => x.id === v));
+    // Saves from before the local views existed: switch the new ones on.
+    if (saved.views && !saved.views.some((v) => LOCAL.includes(v))) views.push(...LOCAL);
+    return { ...DEFAULTS, ...saved, views };
+  });
+  const local = useStore((s) => s.config?.local);
   const [idx, setIdx] = useState(0);
   const [hover, setHover] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -36,13 +49,20 @@ export function RotatorPanel() {
       return next;
     });
 
-  const views = prefs.views.length ? prefs.views : DEFAULTS.views;
-  const current = views[idx % views.length];
+  const chosen = prefs.views.length ? prefs.views : DEFAULTS.views;
+  // Auto-rotation skips views that can't show anything yet (no ZIP, or no API key on the server).
+  const ready = (v: View) =>
+    !LOCAL.includes(v) || (Boolean(prefs.zip) && (v === 'weather' || (v === 'traffic' && local?.traffic) || (v === 'transit' && local?.transit)));
+  const rotating = chosen.filter(ready);
+  const views = rotating.length ? rotating : chosen;
+  const [pinned, setPinned] = useState<View | null>(null); // a tab clicked that isn't in the rotation
+  const current = pinned ?? views[idx % views.length];
   const stopped = paused || hover || views.length < 2;
 
   useEffect(() => {
     if (stopped) return;
     const t = setTimeout(() => {
+      setPinned(null);
       setIdx((i) => (i + 1) % views.length);
       setTick((n) => n + 1);
     }, prefs.seconds * 1000);
@@ -51,11 +71,11 @@ export function RotatorPanel() {
 
   const jump = (v: View) => {
     const k = views.indexOf(v);
-    if (k >= 0) {
-      setIdx(k);
-      setTick((n) => n + 1);
-    }
+    setPinned(k >= 0 ? null : v);
+    if (k >= 0) setIdx(k);
+    setTick((n) => n + 1);
   };
+  const setZip = (zip: string) => update({ zip });
   const toggleView = (v: View) => {
     const has = prefs.views.includes(v);
     if (has && prefs.views.length === 1) return;
@@ -69,9 +89,12 @@ export function RotatorPanel() {
       <div className="min-h-0 flex-1">
         {current === 'bracket' && <BracketPanel compact />}
         {current === 'match' && <StreamMatchPanel />}
-        {current === 'scores' && <ScoresPanel panelId="rotator" league={prefs.league} onLeague={(league) => update({ league })} />}
+        {current === 'scores' && <TonightScoresPanel />}
+        {current === 'weather' && <WeatherPanel zip={prefs.zip} onZip={setZip} />}
+        {current === 'traffic' && <TrafficPanel zip={prefs.zip} onZip={setZip} />}
+        {current === 'transit' && <TransitPanel zip={prefs.zip} onZip={setZip} />}
       </div>
-      <div className="no-drag relative mt-1 flex shrink-0 items-center gap-1 overflow-hidden rounded-lg border border-line bg-ink-900/70 px-1 py-0.5 text-[0.65rem]">
+      <div className="no-drag relative mt-1 flex shrink-0 flex-wrap items-center gap-0.5 overflow-hidden rounded-lg border border-line bg-ink-900/70 px-1 py-0.5 text-[0.65rem]">
         {!stopped && (
           <span key={`${idx}-${tick}`} className="rotator-progress absolute bottom-0 left-0 h-[2px] bg-cyan/70" style={{ animationDuration: `${prefs.seconds}s` }} />
         )}

@@ -22,7 +22,7 @@ export interface ScoreGame {
   away: ScoreTeam;
   broadcast: string | null;
 }
-interface Scoreboard {
+export interface Scoreboard {
   league: string;
   label: string;
   games: ScoreGame[];
@@ -32,7 +32,7 @@ interface Scoreboard {
 /** Latest scoreboard per league, shared with the ticker so it doesn't poll twice. */
 export const useScoreboards = create<{ byLeague: Record<string, Scoreboard> }>(() => ({ byLeague: {} }));
 
-export function ScoresPanel({ panelId, league, onLeague }: { panelId: string; league: string; onLeague?: (league: string) => void }) {
+export function ScoresPanel({ panelId, league }: { panelId: string; league: string }) {
   const replacePanel = useStore((s) => s.replacePanel);
   const { data, error } = usePoll<Scoreboard>(`/api/scores?league=${encodeURIComponent(league)}`, 30_000);
   useEffect(() => {
@@ -59,7 +59,7 @@ export function ScoresPanel({ panelId, league, onLeague }: { panelId: string; le
         <select
           aria-label="League"
           value={league}
-          onChange={(e) => (onLeague ? onLeague(e.target.value) : replacePanel(panelId, `scores:${e.target.value}`))}
+          onChange={(e) => replacePanel(panelId, `scores:${e.target.value}`)}
           className="h-6 rounded-md border border-line bg-ink-800 px-1 text-[0.7rem] text-mist"
         >
           {SCORE_LEAGUES.map((l) => (
@@ -85,7 +85,7 @@ export function ScoresPanel({ panelId, league, onLeague }: { panelId: string; le
   );
 }
 
-function GameRow({ g }: { g: ScoreGame }) {
+export function GameRow({ g }: { g: ScoreGame }) {
   const live = g.state === 'in';
   const pre = g.state === 'pre';
   const when = pre && g.startTime ? new Date(g.startTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : g.detail;
