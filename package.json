@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "validate:queries": "tsx scripts/validate-queries.ts",
     "record": "tsx scripts/record-demo.ts",
-    "probe:luckystats": "tsx scripts/probe-luckystats.ts"
+    "probe:luckystats": "tsx scripts/probe-luckystats.ts",
+    "season": "tsx scripts/season-players.ts"
   },
   "type": "module",
   "private": true,
@@ -21,6 +22,7 @@
     "fastify": "^5.12.8",
     "framer-motion": "^14.14.0",
     "ioredis": "^6.1.0",
+    "leaflet": "^1.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-grid-layout": "^2.3.0",
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",

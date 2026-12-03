@@ -4,3 +4,6 @@ dist/
 *.log
 .cache/
 coverage/
+
+# season-players script output
+season-players*.csv
