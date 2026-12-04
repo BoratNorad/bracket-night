@@ -578,6 +578,17 @@ export class LuckyStatsService {
     };
   }
 
+  /** The matchup block only if it's already cached (no API call). */
+  async cachedMatchup(a: LSIds, b: LSIds): Promise<LSMatchupResult | null> {
+    if ((!a.userId && !a.playerId) || (!b.userId && !b.playerId)) return null;
+    const keyA = a.userId ?? `p${a.playerId}`;
+    const keyB = b.userId ?? `p${b.playerId}`;
+    const [x, y] = [keyA, keyB].sort();
+    const cached = await this.cache.get<LSMatchupResult | { none: true }>(`ls:mu2:${x}:${y}`);
+    if (!cached || 'none' in cached) return null;
+    return this.orient(cached, keyA === x);
+  }
+
   async cachedPlayer(userId: string | null): Promise<LSStreamPlayer | null> {
     if (!userId) return null;
     return (await this.cache.get<LSStreamPlayer>(`ls:sp:${userId}`)) ?? null;

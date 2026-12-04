@@ -6,12 +6,14 @@ import type { SetView } from '../../../shared/model';
 import { pickStreamSet } from '../../../shared/streamPick';
 import { useStore } from '../lib/store';
 import { MatchupDetails } from '../components/MatchupCard';
-import { Empty, Panel, Tag } from '../components/ui';
+import { Empty, IconBtn, Panel, Tag } from '../components/ui';
 
 export function StreamMatchPanel() {
   const snap = useStore((s) => s.snap);
   const streams = useStore((s) => s.streams);
   const addStream = useStore((s) => s.addStream);
+  const odds = useStore((s) => s.settings.oddsMatch);
+  const updateSettings = useStore((s) => s.updateSettings);
   const [prefer, setPrefer] = useState<string | null>(null);
   const channels = streams.map((s) => s.channel);
   const live = (s: SetView) => s.state !== 'COMPLETED';
@@ -44,7 +46,11 @@ export function StreamMatchPanel() {
         </span>
       }
       right={
-        known.length > 1 ? (
+        <>
+          <IconBtn title={odds ? 'Hide betting odds' : 'Show betting odds (from win probability)'} active={odds} onClick={() => updateSettings({ oddsMatch: !odds })}>
+            Odds
+          </IconBtn>
+          {known.length > 1 && (
           <select
             aria-label="Which stream"
             value={prefer ?? ''}
@@ -58,7 +64,8 @@ export function StreamMatchPanel() {
               </option>
             ))}
           </select>
-        ) : undefined
+          )}
+        </>
       }
     >
       {!snap ? (
@@ -81,7 +88,7 @@ export function StreamMatchPanel() {
       ) : (
         <AnimatePresence mode="wait">
           <motion.div key={pick.set.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
-            <MatchupDetails setId={pick.set.id} auto narrow />
+            <MatchupDetails setId={pick.set.id} auto narrow showOdds={odds} />
             {upcoming.length > 0 && (
               <div className="border-t border-line px-4 py-2">
                 <div className="panel-title mb-1 text-[0.6rem] text-fog">Later on stream</div>

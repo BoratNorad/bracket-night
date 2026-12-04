@@ -10,6 +10,8 @@ export interface Settings {
   staleMin: number;
   crt: boolean;
   showElo: boolean;
+  oddsBracket: boolean; // betting odds on bracket sets
+  oddsMatch: boolean; // betting odds in match stats
 }
 
 export interface AppConfig {
@@ -100,7 +102,7 @@ export const useStore = create<State>((set, get) => ({
   preset: load<PresetId>('bn:preset', 'to'),
   streams: load<StreamSpec[]>('bn:streams', []),
   focus: null,
-  settings: { staleMin: 20, crt: false, showElo: true, ...load<Partial<Settings>>('bn:settings', {}) },
+  settings: { staleMin: 20, crt: false, showElo: true, oddsBracket: false, oddsMatch: false, ...load<Partial<Settings>>('bn:settings', {}) },
   prByEntrant: {},
   layout: loadLayout(load<PresetId>('bn:preset', 'to'), load<StreamSpec[]>('bn:streams', [])),
 

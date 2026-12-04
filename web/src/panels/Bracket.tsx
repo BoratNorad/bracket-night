@@ -3,6 +3,18 @@ import { motion } from 'framer-motion';
 import { layoutBracket, type LayoutNode } from '../../../shared/bracketLayout';
 import type { EntrantView, SetView } from '../../../shared/model';
 import { useStore } from '../lib/store';
+import { usePoll } from '../lib/hooks';
+import { formatAmerican, oddsTitle } from '../../../shared/odds';
+
+interface SetOdds {
+  p: number; // win probability for slot 0
+  src: 'luckystats' | 'luckystats-rating' | 'local';
+}
+const ODDS_SRC: Record<SetOdds['src'], string> = {
+  luckystats: 'LuckyStats matchup',
+  'luckystats-rating': 'LuckyStats ratings',
+  local: 'local Glicko-2',
+};
 import { CharIcon, Empty, IconBtn, Panel } from '../components/ui';
 
 const NODE_W = 220;
@@ -12,9 +24,16 @@ export function BracketPanel({ compact = false }: { compact?: boolean }) {
   const snap = useStore((s) => s.snap);
   const groupId = useStore((s) => s.groupId);
   const setGroup = useStore((s) => s.setGroup);
+  const odds = useStore((s) => s.settings.oddsBracket);
+  const updateSettings = useStore((s) => s.updateSettings);
   const groups = snap?.event.groups ?? [];
   const right = (
     <>
+      {snap && (
+        <IconBtn title={odds ? 'Hide betting odds' : 'Show betting odds on every set (from win probability)'} active={odds} onClick={() => updateSettings({ oddsBracket: !odds })}>
+          Odds
+        </IconBtn>
+      )}
       {groups.length > 1 && (
         <select
           aria-label="Pool or phase"
@@ -46,6 +65,10 @@ function BracketCanvas({ compact }: { compact: boolean }) {
   const hover = useStore((s) => s.hover);
   const open = useStore((s) => s.openMatchup);
   const prByEntrant = useStore((s) => s.prByEntrant);
+  const slug = useStore((s) => s.slug);
+  const oddsOn = useStore((s) => s.settings.oddsBracket);
+  const { data: oddsData } = usePoll<{ bySet: Record<string, SetOdds> }>(oddsOn ? `/api/odds?t=${encodeURIComponent(slug)}` : null, 30_000);
+  const odds = oddsOn ? oddsData?.bySet : undefined;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [wrapSize, setWrapSize] = useState({ w: 800, h: 600 });
@@ -163,6 +186,7 @@ function BracketCanvas({ compact }: { compact: boolean }) {
                 isReset={n.id === layout.resetId}
                 pr={prByEntrant}
                 allSets={snap.sets}
+                odds={odds?.[n.id]}
               />
             );
           })}
@@ -183,6 +207,7 @@ const SetNode = memo(function SetNode({
   isReset,
   pr,
   allSets,
+  odds,
 }: {
   n: LayoutNode;
   s: SetView;
@@ -194,6 +219,7 @@ const SetNode = memo(function SetNode({
   isReset: boolean;
   pr: Record<string, number>;
   allSets: Record<string, SetView>;
+  odds?: SetOdds;
 }) {
   const live = s.state === 'IN_PROGRESS';
   const called = s.state === 'CALLED';
@@ -239,6 +265,8 @@ const SetNode = memo(function SetNode({
         const y = i * rowH;
         const char = e?.mains[0];
         const prRank = e ? pr[e.id] : undefined;
+        const p = odds && !done ? (i === 0 ? odds.p : 1 - odds.p) : null;
+        const fav = p != null && p >= 0.5;
         return (
           <g key={i} onMouseEnter={() => onHover(sl.entrantId ?? null)}>
             {hl && <rect x={2} y={y + 2} width={n.w - 4} height={rowH - 4} rx={6} fill="rgba(255,47,180,0.16)" />}
@@ -255,11 +283,17 @@ const SetNode = memo(function SetNode({
               fill={e ? (loser ? '#7d8aa8' : '#eef3ff') : '#56627f'}
               style={{ fontFamily: 'Barlow, sans-serif' }}
             >
-              {e ? truncate(e.player.gamerTag, prRank ? 13 : 17) : placeholder(sl, allSets)}
+              {e ? truncate(e.player.gamerTag, (prRank ? 13 : 17) - (p != null ? 4 : 0)) : placeholder(sl, allSets)}
             </text>
             {prRank && (
-              <text x={n.w - 44} y={y + rowH / 2 + 4} fontSize={9} fill="#b6ff3b" textAnchor="end" className="num">
+              <text x={n.w - (p != null ? 82 : 44)} y={y + rowH / 2 + 4} fontSize={9} fill="#b6ff3b" textAnchor="end" className="num">
                 PR{prRank}
+              </text>
+            )}
+            {p != null && (
+              <text x={n.w - 40} y={y + rowH / 2 + 4} fontSize={10} fontWeight={600} fill={fav ? '#22e4ff' : '#ffb547'} textAnchor="end" className="num">
+                <title>{`${oddsTitle(p)} · ${ODDS_SRC[odds!.src]}`}</title>
+                {formatAmerican(p)}
               </text>
             )}
             <rect x={n.w - 34} y={y + 4} width={28} height={rowH - 8} rx={5} fill={winner ? 'rgba(182,255,59,0.16)' : 'rgba(255,255,255,0.03)'} />

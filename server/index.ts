@@ -194,6 +194,12 @@ app.get<{ Querystring: { t?: string; event?: string; speed?: string; set?: strin
   },
 );
 
+// Bracket-wide odds: win probability for every unfinished set, from cached data only.
+app.get<{ Querystring: { t?: string; event?: string; speed?: string } }>('/api/odds', limited, async (req) => {
+  const hub = await readyHub(req.query);
+  return { bySet: await matchups.odds(hub) };
+});
+
 app.get<{ Querystring: { t?: string; event?: string; entrant?: string } }>('/api/player', limited, async (req) => {
   const hub = await readyHub(req.query);
   const e = req.query.entrant ? hub.state?.entrants[req.query.entrant] : undefined;

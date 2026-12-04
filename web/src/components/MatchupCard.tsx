@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { EntrantView, LuckyMatchupView, LuckyPlayerView, MatchupView, RatingView, SetView } from '../../../shared/model';
 import { useStore } from '../lib/store';
+import { formatAmerican, oddsTitle } from '../../../shared/odds';
 import { CharIcon, Prov, StateChip, Tag } from './ui';
 
 export function MatchupCard() {
   const setId = useStore((s) => s.matchupSet);
   const close = useStore((s) => s.openMatchup);
+  // The pop-up opens from the bracket (and elsewhere): show odds if either odds toggle is on.
+  const oddsOn = useStore((s) => s.settings.oddsBracket || s.settings.oddsMatch);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close(null);
     window.addEventListener('keydown', onKey);
@@ -33,7 +36,7 @@ export function MatchupCard() {
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <MatchupDetails setId={setId} onClose={() => close(null)} />
+            <MatchupDetails setId={setId} onClose={() => close(null)} showOdds={oddsOn} />
           </motion.div>
         </motion.div>
       )}
@@ -42,7 +45,19 @@ export function MatchupCard() {
 }
 
 /** Matchup details for one set. Used by the modal card and by the Stream Match panel. */
-export function MatchupDetails({ setId, onClose, auto = false, narrow = false }: { setId: string; onClose?: () => void; auto?: boolean; narrow?: boolean }) {
+export function MatchupDetails({
+  setId,
+  onClose,
+  auto = false,
+  narrow = false,
+  showOdds = false,
+}: {
+  setId: string;
+  onClose?: () => void;
+  auto?: boolean;
+  narrow?: boolean;
+  showOdds?: boolean;
+}) {
   const snap = useStore((s) => s.snap);
   const slug = useStore((s) => s.slug);
   const pr = useStore((s) => s.prByEntrant);
@@ -126,6 +141,7 @@ export function MatchupDetails({ setId, onClose, auto = false, narrow = false }:
             <motion.div className="bg-cyan" initial={{ width: '50%' }} animate={{ width: `${wp.value * 100}%` }} />
             <div className="flex-1 bg-magenta" />
           </div>
+          {showOdds && set.state !== 'COMPLETED' && <OddsRow p={wp.value} a={a} b={b} label={wp.label} />}
         </div>
       )}
 
@@ -289,6 +305,25 @@ function AddStreamLink({ channel }: { channel: string }) {
     <button className="text-mist hover:text-cyan" onClick={() => add(channel)}>
       + Add {channel}'s stream
     </button>
+  );
+}
+
+/** Moneyline odds for both players, from the win probability above (fair odds, no margin). */
+function OddsRow({ p, a, b, label }: { p: number; a: EntrantView; b: EntrantView; label: string }) {
+  const cell = (q: number, e: EntrantView, color: string, right: boolean) => (
+    <div className={`flex min-w-0 items-baseline gap-1.5 ${right ? 'flex-row-reverse text-right' : ''}`} title={oddsTitle(q)}>
+      <span className={`num text-lg font-bold ${color}`}>{formatAmerican(q)}</span>
+      <span className="truncate text-[0.68rem] text-fog">{e.player.gamerTag}</span>
+    </div>
+  );
+  return (
+    <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-line bg-ink-800/60 px-2.5 py-1.5">
+      {cell(p, a, p >= 0.5 ? 'text-cyan' : 'text-amber', false)}
+      <span className="panel-title text-center text-[0.55rem] leading-tight text-fog" title={`Fair odds from ${label}; no bookmaker margin`}>
+        Moneyline
+      </span>
+      {cell(1 - p, b, p < 0.5 ? 'text-magenta' : 'text-amber', true)}
+    </div>
   );
 }
 

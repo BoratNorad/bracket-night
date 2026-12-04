@@ -11,6 +11,11 @@ import { LocalRatings, tonightRecords, type StartggStats } from './startggStats.
 
 const prov = (kind: Provenance['kind'], source: Provenance['source'], asOf = Date.now()): Provenance => ({ kind, source, asOf });
 
+export interface SetOdds {
+  p: number; // win probability for slot 0
+  src: 'luckystats' | 'luckystats-rating' | 'local';
+}
+
 export function pathTonight(entrantId: string | null, sets: Record<string, SetView>): string[] {
   if (!entrantId) return [];
   return Object.values(sets)
@@ -77,6 +82,48 @@ export class MatchupService {
     if (set.streamName || set.state === 'IN_PROGRESS') return LSPriority.ON_STREAM;
     if (set.state === 'CALLED' || set.queued) return LSPriority.CALLED;
     return LSPriority.CLICK;
+  }
+
+  private oddsCache = new Map<string, { at: number; v: Record<string, SetOdds> }>();
+
+  /**
+   * Win probability for every unfinished set with both players known, for bracket-wide odds.
+   * Uses only cached data, best source first: LuckyStats' own matchup probability, then the two
+   * players' LuckyStats ratings, then our local Glicko-2. Never makes a LuckyStats request.
+   */
+  async odds(hub: TournamentHub): Promise<Record<string, SetOdds>> {
+    const st = hub.state;
+    if (!st) return {};
+    const hit = this.oddsCache.get(hub.key);
+    if (hit && Date.now() - hit.at < 20_000) return hit.v;
+    const lr = this.localRatings(hub);
+    const useLucky = Boolean(this.lucky?.enabled) && hub.source.kind === 'live';
+    const out: Record<string, SetOdds> = {};
+    for (const s of Object.values(st.sets)) {
+      if (s.state === 'COMPLETED') continue;
+      const [ea, eb] = s.slots.map((x) => (x.entrantId ? st.entrants[x.entrantId] ?? null : null));
+      if (!ea || !eb) continue;
+      if (useLucky) {
+        const m = await this.lucky!.cachedMatchup(ea.player, eb.player);
+        if (m?.winProbA != null) {
+          out[s.id] = { p: m.winProbA, src: 'luckystats' };
+          continue;
+        }
+        const [la, lb] = await Promise.all([this.lucky!.cachedPlayer(ea.player.userId), this.lucky!.cachedPlayer(eb.player.userId)]);
+        if (la?.elo != null && lb?.elo != null) {
+          out[s.id] = { p: winProbability({ rating: la.elo, rd: la.eloRd ?? null }, { rating: lb.elo, rd: lb.eloRd ?? null }), src: 'luckystats-rating' };
+          continue;
+        }
+      }
+      if (lr?.ready) {
+        const ra = lr.get(ea.player.playerId) ?? DEFAULT_RATING;
+        const rb = lr.get(eb.player.playerId) ?? DEFAULT_RATING;
+        out[s.id] = { p: winProbability(ra, rb), src: 'local' };
+      }
+    }
+    if (lr && !lr.ready) this.warmRatings(hub);
+    this.oddsCache.set(hub.key, { at: Date.now(), v: out });
+    return out;
   }
 
   async build(hub: TournamentHub, setId: string, clicked = true): Promise<MatchupView> {
